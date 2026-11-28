@@ -992,7 +992,7 @@
     const loc = (document.getElementById("setBizLocation")?.value || "").trim();
     const ph = (document.getElementById("setBizPhone")?.value || "").trim();
     db.settings.bizLocation = loc || "Ubungo Msewe, Dar es Salaam";
-    db.settings.bizPhone = ph || "+255 700 000 000";
+    db.settings.bizPhone = ph || "0612147790";
     saveDB();
     showToast("✅ Eneo na namba ya simu vimehifadhiwa kwa ajili ya PDF!");
   }
@@ -1097,7 +1097,7 @@
   const WEEKDAY_NAMES_SW = ["Jumapili","Jumatatu","Jumanne","Jumatano","Alhamisi","Ijumaa","Jumamosi"];
 
   let db = {
-    settings: { mtaji: 50, akiba: 36, salio: 14, goalAmount: DEFAULT_GOAL, syncUrl: "", geminiApiKey: "", customLogo: "", bizLocation: "Ubungo Msewe, Dar es Salaam", bizPhone: "+255 700 000 000" },
+    settings: { mtaji: 50, akiba: 36, salio: 14, goalAmount: DEFAULT_GOAL, syncUrl: "", geminiApiKey: "", customLogo: "", bizLocation: "Ubungo Msewe, Dar es Salaam", bizPhone: "0612147790" },
     transactions: [],
     closedReports: [],
     shoppingList: [],
@@ -1563,7 +1563,7 @@
         <div class="header">
           <div style="margin-bottom:8px;">${getLinkedLogoHtml(62)}</div>
           <h1>FAUSTINE STATIONERY SERVICE</h1>
-          <p>${(db.settings && db.settings.bizLocation) || "Ubungo Msewe, Dar es Salaam"} | Simu: ${(db.settings && db.settings.bizPhone) || "+255 700 000 000"}</p>
+          <p>${(db.settings && db.settings.bizLocation) || "Ubungo Msewe, Dar es Salaam"} | Simu: ${(db.settings && db.settings.bizPhone) || "0612147790"}</p>
           <p style="font-weight:700;color:#0f172a;margin-top:6px;">ORODHA YA RESTOCK / MANUNUZI YA VIFAA (LOW STOCK LIST)</p>
         </div>
         <div class="meta">
@@ -3047,7 +3047,7 @@ Swali la mtumiaji: ${userQuestion}`;
 
   function openFormattedMonthReportPDF(ym) {
     const loc = (db.settings && db.settings.bizLocation) || "Ubungo Msewe, Dar es Salaam";
-    const phone = (db.settings && db.settings.bizPhone) || "+255 700 000 000";
+    const phone = (db.settings && db.settings.bizPhone) || "0612147790";
     const logoHtml = getLinkedLogoHtml(68);
     const bodyLinesHtml = buildFormattedReportLinesHtml(ym);
     const compData = buildMonthlyComparisonSeries();
@@ -3231,7 +3231,7 @@ Swali la mtumiaji: ${userQuestion}`;
     const locInp = document.getElementById("setBizLocation");
     if (locInp) locInp.value = db.settings.bizLocation || "Ubungo Msewe, Dar es Salaam";
     const phInp = document.getElementById("setBizPhone");
-    if (phInp) phInp.value = db.settings.bizPhone || "+255 700 000 000";
+    if (phInp) phInp.value = db.settings.bizPhone || "0612147790";
     const mInp = document.getElementById("setMtaji");
     if (mInp) mInp.value = db.settings.mtaji;
     const aInp = document.getElementById("setAkiba");
@@ -3591,7 +3591,7 @@ Swali la mtumiaji: ${userQuestion}`;
     document.getElementById("customGoalInput").value = getGoalAmount();
     document.getElementById("setSyncUrl").value = db.settings.syncUrl || "";
     if (document.getElementById("setBizLocation")) document.getElementById("setBizLocation").value = db.settings.bizLocation || "Ubungo Msewe, Dar es Salaam";
-    if (document.getElementById("setBizPhone")) document.getElementById("setBizPhone").value = db.settings.bizPhone || "+255 700 000 000";
+    if (document.getElementById("setBizPhone")) document.getElementById("setBizPhone").value = db.settings.bizPhone || "0612147790";
     document.getElementById("setGeminiKey").value = db.settings.geminiApiKey || "";
     document.getElementById("geminiKeyStatus").textContent = db.settings.geminiApiKey
       ? "✅ Gemini API Key imehifadhiwa (Hybrid Mode iko tayari)."

@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Faustine Stationery">
+<link id="dynamicFavicon" rel="icon" type="image/svg+xml" href="">
+<link id="dynamicAppleIcon" rel="apple-touch-icon" href="">
+<link id="dynamicManifestLink" rel="manifest" href="">
 <title>FAUSTINE STATIONERY SERVICES</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -101,6 +108,11 @@
     padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
   }
   .lock-btn:hover { background: rgba(239, 68, 68, 0.35); color: #fff; }
+  .install-app-btn {
+    background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(16, 185, 129, 0.45); color: #d1fae5;
+    padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+  }
+  .install-app-btn:hover { background: rgba(16, 185, 129, 0.38); color: #fff; }
 
   /* NAVIGATION */
   .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
@@ -245,6 +257,23 @@
     background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
     padding: 13px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 0.88rem;
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+
+  /* COMPACT SINGLE-ROW REPORT BARS */
+  .report-row-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 11px 14px; border: 1px solid var(--border); border-radius: 11px;
+    margin-bottom: 8px; background: #f8fafc; cursor: pointer; transition: all 0.15s;
+  }
+  .report-row-item:hover {
+    background: #eff6ff; border-color: #93c5fd;
+  }
+  .report-row-title {
+    font-weight: 800; font-size: 0.9rem; color: var(--primary-dark);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .report-row-meta {
+    font-size: 0.78rem; color: var(--muted); font-weight: 600;
   }
 
   /* CHARTS & INTERPRETATION */
@@ -403,6 +432,7 @@
           <span class="sync-dot" id="syncDot"></span>
           <span id="syncText">Local Only</span>
         </div>
+        <button type="button" class="install-app-btn" id="installAppBtn" onclick="installStandaloneApp()" title="Sakinisha kama Application (Simu / Kompyuta)">📲 Sakinisha App</button>
         <button class="lock-btn" onclick="lockApp()">🔒 Funga Mfumo</button>
       </div>
     </div>
@@ -685,14 +715,14 @@
           <button class="btn btn-wa btn-sm" onclick="shareCurrentMonthWA()">📲 Ripoti ya Mwezi WA</button>
         </div>
       </div>
-      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">
-        Kila tarehe ya mwisho wa mwezi mfumo unafunga mahesabu kiotomatiki (au unaweza kufunga mwenyewe muda wowote) na kukuandalia ripoti au <strong>Smart WhatsApp Digest</strong> tayari kutuma.
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
+        Bofya mstari wa ripoti ya mwezi hapa chini ili kuifungua kama <strong>Pop-Up</strong> na kuona mchanganuo kamili.
       </p>
-      <div id="currentMonthPreview" style="background:#f8fafc; padding:16px; border-radius:12px; border:1px solid var(--border); white-space:pre-line; font-size:0.9rem; font-family:monospace;"></div>
+      <div id="currentMonthPreview"></div>
     </div>
 
     <div class="card">
-      <div class="card-title" style="margin-bottom:12px;">🗂️ Kumbukumbu za Miezi Iliyofungwa</div>
+      <div class="card-title" style="margin-bottom:12px;">🗂️ Kumbukumbu za Miezi Iliyofungwa (Bofya Kufungua Ripoti)</div>
       <div id="closedReportsList"></div>
     </div>
 
@@ -714,7 +744,7 @@
       <div class="card">
         <div class="card-title" style="margin-bottom:10px;">☁️ Usawazishaji wa Vifaa Vingi (Google Apps Script)</div>
         <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-          Weka kiungo chako cha <strong>Google Apps Script Web App URL</strong> ili data zako zisawazishwe kiotomatiki kati ya simu na kompyuta yako.
+          Weka kiungo chako cha <strong>Google Apps Script Web App URL</strong> ili data zako zisawazishwe kiotomatiki kati ya simu na kompyuta yako data/intaneti zinapokuwepo.
         </p>
         <label>Google Apps Script Web App URL</label>
         <input type="url" id="setSyncUrl" placeholder="https://script.google.com/macros/s/.../exec">
@@ -762,7 +792,7 @@
           </div>
         </div>
         <p style="font-size:0.83rem; color:var(--muted); margin-bottom:10px;">
-          Ukibadilisha logo hapa, mfumo unaipunguza ukubwa na kuituma kwenye Cloud ili ikibonyezwa Sync kwenye komputa ibadilike papo hapo:
+          Ukibadilisha logo hapa, mfumo unaipunguza ukubwa, unaiunganisha kuwa icon ya application, na kuituma kwenye Cloud ili ikibonyezwa Sync kwenye komputa ibadilike papo hapo:
         </p>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
           <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
@@ -781,7 +811,7 @@
       <div class="card">
         <div class="card-title" style="margin-bottom:10px;">💾 Hifadhi Nakala (Backup) &amp; Usalama</div>
         <p style="font-size:0.83rem; color:var(--muted); margin-bottom:12px;">
-          Inasaidia kurejesha faili za JSON (ikiwemo <code>entries</code>, <code>purchases</code>, <code>salio</code> na <code>percentages</code>) bila kugoma.
+          Inatumia <strong>IndexedDB</strong> yenye nafasi kubwa ya data bila kikomo kidogo cha web storage, pamoja na backup/restore ya JSON na uwezo wa kufanya kazi bila data.
         </p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button class="btn btn-outline" onclick="downloadBackup()">⬇️ Pakua Backup (JSON)</button>
@@ -952,6 +982,23 @@
   </div>
 </div>
 
+<!-- ================= POP-UP 5: RIPOTI YA MWEZI (POP-UP VIEWER) ================= -->
+<div id="monthReportModal" class="modal-backdrop" onclick="if(event.target===this) closeMonthReportModal()">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-header">
+      <div class="card-title" id="monthReportModalTitle">📅 Ripoti ya Mwezi</div>
+      <button type="button" class="modal-close" onclick="closeMonthReportModal()">&times;</button>
+    </div>
+    <div id="monthReportModalBody" style="background:#f8fafc; padding:14px; border-radius:12px; border:1px solid var(--border); white-space:pre-line; font-size:0.88rem; font-family:monospace; line-height:1.55;"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="copyActiveModalReport()">📋 Nakili</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="printActiveModalReport()">🖨️ Print / PDF</button>
+      <button type="button" class="btn btn-wa btn-sm" onclick="shareActiveModalReportWA()">📲 Tuma WhatsApp</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="closeMonthReportModal()">Funga</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -964,7 +1011,7 @@
     location: "Ubungo Msewe, Dar es Salaam, Tanzania"
   };
 
-  // ====== LOGO EMBLEM & COMPRESSION ======
+  // ====== LOGO EMBLEM, DYNAMIC APP ICON & MANIFEST ======
   const BRAND_SVG = `
     <svg width="46" height="36" viewBox="0 0 120 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Faustine Stationery Services Logo">
       <rect x="6" y="28" width="52" height="30" rx="6" fill="#0284c7" stroke="#0f172a" stroke-width="4"/>
@@ -979,6 +1026,123 @@
       <rect x="34" y="79" width="52" height="5" rx="2.5" fill="#f59e0b"/>
     </svg>
   `;
+
+  function getDefaultAppIconDataUrl() {
+    const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f172a"/><g transform="translate(66,112) scale(3.16)"><rect x="6" y="28" width="52" height="30" rx="6" fill="#0284c7" stroke="#ffffff" stroke-width="4"/><path d="M18 28V10H46V28" fill="#ffffff" stroke="#0f172a" stroke-width="4"/><line x1="23" y1="17" x2="41" y2="17" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/><line x1="23" y1="23" x2="36" y2="23" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/><path d="M16 58H48V74H16V58Z" fill="#ffffff" stroke="#0f172a" stroke-width="4"/><line x1="22" y1="65" x2="42" y2="65" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/><rect x="66" y="10" width="48" height="44" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/><path d="M84 54H96L99 68H81L84 54Z" fill="#f59e0b"/><line x1="75" y1="70" x2="105" y2="70" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/><rect x="34" y="79" width="52" height="5" rx="2.5" fill="#f59e0b"/></g></svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
+  }
+
+  function applyDynamicAppIconAndManifest() {
+    const customLogo = db.settings && db.settings.customLogo;
+    const iconUrl = customLogo || getDefaultAppIconDataUrl();
+    const mimeType = customLogo ? "image/jpeg" : "image/svg+xml";
+
+    const favEl = document.getElementById("dynamicFavicon");
+    const appleEl = document.getElementById("dynamicAppleIcon");
+    if (favEl) {
+      favEl.type = mimeType;
+      favEl.href = iconUrl;
+    }
+    if (appleEl) {
+      appleEl.href = iconUrl;
+    }
+
+    try {
+      const manifestObj = {
+        name: "FAUSTINE STATIONERY SERVICES",
+        short_name: "Faustine Stationery",
+        description: "Application ya Mapato, Mifuko 3, Manunuzi, Cash-Up, Executive AI & STATIONERY SERVICE . NET",
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        orientation: "portrait-primary",
+        background_color: "#0f172a",
+        theme_color: "#1e3a8a",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: mimeType, purpose: "any maskable" },
+          { src: iconUrl, sizes: "512x512", type: mimeType, purpose: "any maskable" }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+      const manifestLink = document.getElementById("dynamicManifestLink");
+      if (manifestLink) {
+        if (manifestLink.dataset.blobUrl) {
+          URL.revokeObjectURL(manifestLink.dataset.blobUrl);
+        }
+        const newBlobUrl = URL.createObjectURL(manifestBlob);
+        manifestLink.href = newBlobUrl;
+        manifestLink.dataset.blobUrl = newBlobUrl;
+      }
+    } catch (err) {}
+  }
+
+  function registerOfflineServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") return;
+    const swCode = `
+      const CACHE_NAME = 'faustine-stationery-app-v1';
+      self.addEventListener('install', (e) => {
+        self.skipWaiting();
+        e.waitUntil(
+          caches.open(CACHE_NAME).then((cache) => {
+            return cache.addAll([self.location.href]).catch(() => {});
+          })
+        );
+      });
+      self.addEventListener('activate', (e) => {
+        e.waitUntil(
+          caches.keys().then((keys) => Promise.all(
+            keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+          )).then(() => self.clients.claim())
+        );
+      });
+      self.addEventListener('fetch', (e) => {
+        if (e.request.method !== 'GET') return;
+        const urlStr = e.request.url || '';
+        if (urlStr.includes('script.google.com') || urlStr.includes('generativelanguage.googleapis.com')) {
+          return;
+        }
+        e.respondWith(
+          caches.match(e.request).then((cached) => {
+            const fetchPromise = fetch(e.request).then((res) => {
+              if (res && res.status === 200 && res.type === 'basic') {
+                const clone = res.clone();
+                caches.open(CACHE_NAME).then((c) => c.put(e.request, clone)).catch(() => {});
+              }
+              return res;
+            }).catch(() => cached);
+            return cached || fetchPromise;
+          })
+        );
+      });
+    `;
+    try {
+      const swBlob = new Blob([swCode], { type: "application/javascript" });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    } catch (err) {}
+  }
+
+  let deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const btn = document.getElementById("installAppBtn");
+    if (btn) btn.style.display = "inline-flex";
+  });
+
+  async function installStandaloneApp() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (choice && choice.outcome === "accepted") {
+        showToast("📲 Application imesakinishwa kikamilifu!");
+      }
+      return;
+    }
+    showToast("📲 Simu: Menyu ya kivinjari → 'Install App' / 'Add to Home Screen' (au PWA→APK). Kompyuta: Bonyeza 'Install' kwenye address bar.");
+  }
 
   function getLinkedLogoHtml(sizePx = 64) {
     const customLogo = db.settings && db.settings.customLogo;
@@ -1011,6 +1175,7 @@
     if (headerCont) {
       headerCont.innerHTML = emblemHtml;
     }
+    applyDynamicAppIconAndManifest();
   }
 
   function uploadCustomLogo(e) {
@@ -1034,7 +1199,7 @@
         db.settings.customLogo = canvas.toDataURL("image/jpeg", 0.75);
         saveDB(false);
         renderBrandLogos();
-        showToast("🖼️ Logo imehifadhiwa na kutumwa kwenye Cloud!");
+        showToast("🖼️ Logo imehifadhiwa, kuunganishwa na App Icon, na kutumwa kwenye Cloud!");
       };
       img.src = ev.target.result;
     };
@@ -1090,8 +1255,11 @@
     renderBrandLogos();
   }
 
-  // ====== DATA & HIFADHI ======
+  // ====== STORAGE KUBWA (INDEXEDDB + LOCALSTORAGE FALLBACK, BILA KIKOMO KIDOGO) ======
   const STORAGE_KEY = "faustine_stationery_db_v2";
+  const IDB_NAME = "FaustineStationeryDB_v3";
+  const IDB_STORE = "app_state";
+  const IDB_RECORD_KEY = "main_db";
   const DEFAULT_GOAL = 1000000;
   const MONTH_NAMES_SW = ["Januari","Februari","Machi","Aprili","Mei","Juni","Julai","Agosti","Septemba","Oktoba","Novemba","Desemba"];
   const WEEKDAY_NAMES_SW = ["Jumapili","Jumatatu","Jumanne","Jumatano","Alhamisi","Ijumaa","Jumamosi"];
@@ -1102,10 +1270,91 @@
     closedReports: [],
     shoppingList: [],
     reconciliations: [],
-    updatedAt: 0
+    updatedAt: 0,
+    pendingSync: false
   };
 
   let charts = {};
+  let activeModalMonthYm = "";
+  let idbInstance = null;
+
+  function openIndexedDB() {
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) return reject(new Error("IndexedDB haipatikani"));
+      if (idbInstance) return resolve(idbInstance);
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = function(ev) {
+        const database = ev.target.result;
+        if (!database.objectStoreNames.contains(IDB_STORE)) {
+          database.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = function(ev) {
+        idbInstance = ev.target.result;
+        resolve(idbInstance);
+      };
+      req.onerror = function() {
+        reject(req.error || new Error("Imeshindwa kufungua IndexedDB"));
+      };
+    });
+  }
+
+  async function idbReadRecord() {
+    try {
+      const database = await openIndexedDB();
+      return await new Promise((resolve, reject) => {
+        const tx = database.transaction(IDB_STORE, "readonly");
+        const store = tx.objectStore(IDB_STORE);
+        const getReq = store.get(IDB_RECORD_KEY);
+        getReq.onsuccess = () => resolve(getReq.result || null);
+        getReq.onerror = () => reject(getReq.error);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function idbWriteRecord(dataObj) {
+    try {
+      const database = await openIndexedDB();
+      await new Promise((resolve, reject) => {
+        const tx = database.transaction(IDB_STORE, "readwrite");
+        const store = tx.objectStore(IDB_STORE);
+        const putReq = store.put(dataObj, IDB_RECORD_KEY);
+        putReq.onsuccess = () => resolve();
+        putReq.onerror = () => reject(putReq.error);
+      });
+    } catch (e) {
+      console.error("IndexedDB write error:", e);
+    }
+  }
+
+  function readLocalStorageFallback() {
+    const keysToCheck = [STORAGE_KEY, "faustine_stationery_db_v1"];
+    for (const k of keysToCheck) {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        } catch (e) { console.error(e); }
+      }
+    }
+    return null;
+  }
+
+  function hydrateDbObject(parsed) {
+    if (!parsed || typeof parsed !== "object") return;
+    db = {
+      ...db,
+      ...parsed,
+      settings: { ...db.settings, ...(parsed.settings || {}) }
+    };
+    if (!Array.isArray(db.transactions)) db.transactions = [];
+    if (!Array.isArray(db.closedReports)) db.closedReports = [];
+    if (!Array.isArray(db.shoppingList)) db.shoppingList = [];
+    if (!Array.isArray(db.reconciliations)) db.reconciliations = [];
+  }
 
   function getGoalAmount() {
     const g = parseFloat(db.settings && db.settings.goalAmount);
@@ -1113,34 +1362,45 @@
   }
 
   function loadDB() {
-    const keysToCheck = [STORAGE_KEY, "faustine_stationery_db_v1"];
-    for (const k of keysToCheck) {
-      const raw = localStorage.getItem(k);
-      if (raw) {
-        try {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object") {
-            db = {
-              ...db,
-              ...parsed,
-              settings: { ...db.settings, ...(parsed.settings || {}) }
-            };
-            if (!Array.isArray(db.transactions)) db.transactions = [];
-            if (!Array.isArray(db.closedReports)) db.closedReports = [];
-            if (!Array.isArray(db.shoppingList)) db.shoppingList = [];
-            if (!Array.isArray(db.reconciliations)) db.reconciliations = [];
-            break;
-          }
-        } catch (e) { console.error(e); }
-      }
+    const lsData = readLocalStorageFallback();
+    if (lsData) hydrateDbObject(lsData);
+  }
+
+  async function loadDBFromLargeStorage() {
+    const idbData = await idbReadRecord();
+    const lsData = readLocalStorageFallback();
+
+    if (idbData && lsData) {
+      const idbTime = Number(idbData.updatedAt || 0);
+      const lsTime = Number(lsData.updatedAt || 0);
+      const chosen = lsTime > idbTime ? lsData : idbData;
+      hydrateDbObject(chosen);
+      await idbWriteRecord(db);
+    } else if (idbData) {
+      hydrateDbObject(idbData);
+    } else if (lsData) {
+      hydrateDbObject(lsData);
+      await idbWriteRecord(db);
     }
   }
 
   function saveDB(skipSync = false) {
     db.updatedAt = Date.now();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     if (!skipSync && db.settings.syncUrl) {
-      pushToCloud();
+      db.pendingSync = true;
+    }
+    idbWriteRecord(db);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    } catch (e) {
+      // IndexedDB imeshahifadhi data kubwa bila kikomo cha localStorage
+    }
+    if (!skipSync && db.settings.syncUrl) {
+      if (navigator.onLine) {
+        pushToCloud();
+      } else {
+        updateSyncIndicator("busy", "Offline (Pending Sync)");
+      }
     }
   }
 
@@ -2298,7 +2558,6 @@ ${fullContextText}
 
 Swali la mtumiaji: ${userQuestion}`;
 
-    // Zimepangwa kuanzia ndogo/nyepesi hadi kubwa/nzito (hatua kwa hatua hadi jibu la ufasaha lipatikane)
     const modelsSmallToLarge = [
       "gemini-3.5-flash-lite",
       "gemini-3-flash",
@@ -2373,7 +2632,7 @@ Swali la mtumiaji: ${userQuestion}`;
       qLower.includes("mmiliki") ||
       qLower.includes("ceo");
 
-    if (hasKey && !isDirectDataCommand) {
+    if (hasKey && !isDirectDataCommand && navigator.onLine) {
       const loadingBubble = appendAiMessage("Inajaribu model hatua kwa hatua hadi jibu la ufasaha lipatikane...", "bot");
       const result = await askGeminiIfConfigured(questionText, getFounderSummaryText() + "\n" + ctx.formattedSummary);
       if (loadingBubble && loadingBubble.parentNode) {
@@ -2799,7 +3058,7 @@ Swali la mtumiaji: ${userQuestion}`;
     a.click();
   }
 
-  // ====== RIPOTI ZA MWEZI & WHATSAPP ======
+  // ====== RIPOTI ZA MWEZI & WHATSAPP (MSTARI MMOJA + POP-UP) ======
   function generateMonthReportText(ym) {
     const txs = db.transactions.filter(t => getMonthKey(t.date) === ym);
     let stat = 0, mtaji = 0, akiba = 0, salio = 0, exp = 0, salioUsed = 0, wifi = 0;
@@ -2831,6 +3090,37 @@ Swali la mtumiaji: ${userQuestion}`;
            `----------------------------------\n` +
            `💰 *JUMLA KUU YA MAPATO:* ${fmtTZS(stat + wifi)}\n` +
            `🎯 *Akiba Kuu Hadi Sasa:* ${fmtTZS(totals.akibaIn)} (${pctAkiba}% ya ${fmtTZS(goal)})`;
+  }
+
+  function openMonthReportModal(ym) {
+    activeModalMonthYm = ym;
+    const closedObj = db.closedReports.find(r => r.month === ym);
+    const reportText = closedObj ? closedObj.text : generateMonthReportText(ym);
+    const statusLabel = closedObj ? `Ilifungwa: ${closedObj.closedAt}` : "Mwezi Unaoendelea";
+    document.getElementById("monthReportModalTitle").textContent = `📅 Ripoti ya Mwezi — ${getMonthName(ym)} (${statusLabel})`;
+    document.getElementById("monthReportModalBody").textContent = reportText;
+    document.getElementById("monthReportModal").classList.add("open");
+  }
+
+  function closeMonthReportModal() {
+    document.getElementById("monthReportModal").classList.remove("open");
+  }
+
+  function copyActiveModalReport() {
+    const text = document.getElementById("monthReportModalBody").textContent;
+    if (text) {
+      navigator.clipboard.writeText(text);
+      showToast("📋 Ripoti imenakiliwa!");
+    }
+  }
+
+  function printActiveModalReport() {
+    if (activeModalMonthYm) openFormattedMonthReportPDF(activeModalMonthYm);
+  }
+
+  function shareActiveModalReportWA() {
+    const text = document.getElementById("monthReportModalBody").textContent;
+    if (text) sendWhatsAppText(encodeURIComponent(text));
   }
 
   function checkAutoMonthClose() {
@@ -3120,7 +3410,15 @@ Swali la mtumiaji: ${userQuestion}`;
 
   function renderReports() {
     const curYm = getMonthKey(getTodayStr());
-    document.getElementById("currentMonthPreview").textContent = generateMonthReportText(curYm);
+    document.getElementById("currentMonthPreview").innerHTML = `
+      <div class="report-row-item" onclick="openMonthReportModal('${curYm}')">
+        <div class="report-row-title">
+          <span>📅 Ripoti ya Mwezi — ${getMonthName(curYm)}</span>
+          <span class="badge b-stat">Mwezi wa Sasa</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="event.stopPropagation(); openMonthReportModal('${curYm}')">👁️ Fungua Ripoti</button>
+      </div>
+    `;
     renderMonthlyComparisonChart();
 
     const container = document.getElementById("closedReportsList");
@@ -3131,16 +3429,15 @@ Swali la mtumiaji: ${userQuestion}`;
 
     const sorted = [...db.closedReports].sort((a, b) => (b.month || "").localeCompare(a.month || ""));
     container.innerHTML = sorted.map(r => `
-      <div style="border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;background:#fff;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
-          <strong>📅 ${getMonthName(r.month)} (Ilifungwa: ${r.closedAt})</strong>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-outline btn-sm" onclick="copyReport('${r.month}')">📋 Nakili</button>
-            <button class="btn btn-outline btn-sm" onclick="printSingleReport('${r.month}')">🖨️ Print / PDF</button>
-            <button class="btn btn-wa btn-sm" onclick="shareClosedWA('${r.month}')">📲 Tuma WhatsApp</button>
-          </div>
+      <div class="report-row-item" onclick="openMonthReportModal('${r.month}')">
+        <div class="report-row-title">
+          <span>📅 Ripoti ya Mwezi — ${getMonthName(r.month)}</span>
+          <span class="report-row-meta">(Ilifungwa: ${r.closedAt})</span>
         </div>
-        <div style="background:#f8fafc;padding:10px;border-radius:8px;white-space:pre-line;font-size:0.84rem;font-family:monospace;">${r.text}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;" onclick="event.stopPropagation()">
+          <button type="button" class="btn btn-primary btn-sm" onclick="openMonthReportModal('${r.month}')">👁️ Angalia</button>
+          <button type="button" class="btn btn-wa btn-sm" onclick="shareClosedWA('${r.month}')">📲 WA</button>
+        </div>
       </div>
     `).join("");
   }
@@ -3168,12 +3465,18 @@ Swali la mtumiaji: ${userQuestion}`;
     }
   }
 
-  // ====== CLOUD SYNC (GOOGLE APPS SCRIPT WEB APP) ======
+  // ====== CLOUD SYNC (GOOGLE APPS SCRIPT WEB APP — DATA ZIKIWEPO) ======
   function updateSyncIndicator(state, label) {
     const dot = document.getElementById("syncDot");
     const txt = document.getElementById("syncText");
     if (dot) dot.className = "sync-dot " + state;
-    if (txt) txt.textContent = label;
+    if (txt) {
+      if (!navigator.onLine) {
+        txt.textContent = db.pendingSync ? "Offline (Pending Sync)" : "Offline";
+      } else {
+        txt.textContent = label;
+      }
+    }
   }
 
   function saveSyncUrl() {
@@ -3181,10 +3484,17 @@ Swali la mtumiaji: ${userQuestion}`;
     db.settings.syncUrl = url;
     saveDB(true);
     if (url) {
-      syncNow(true);
+      if (navigator.onLine) {
+        syncNow(true);
+      } else {
+        db.pendingSync = true;
+        idbWriteRecord(db);
+        updateSyncIndicator("busy", "Offline (Pending Sync)");
+        showToast("💾 Kiungo kimehifadhiwa! Kitasawazisha kiotomatiki data zikirejea.");
+      }
     } else {
-      updateSyncIndicator("", "Local Only");
-      document.getElementById("syncStatusMsg").textContent = "Usawazishaji umezimwa (LocalStorage pekee).";
+      updateSyncIndicator("", "IndexedDB / Local");
+      document.getElementById("syncStatusMsg").textContent = "Usawazishaji wa wingu umezimwa (IndexedDB inatumika).";
     }
   }
 
@@ -3222,10 +3532,12 @@ Swali la mtumiaji: ${userQuestion}`;
         geminiApiKey: cloudSettings.geminiApiKey || keepLocalKey || "",
         customLogo: hasCloudLogo ? (cloudSettings.customLogo || "") : (db.settings.customLogo || "")
       },
-      updatedAt: Number(cloudObj.updatedAt || Date.now())
+      updatedAt: Number(cloudObj.updatedAt || Date.now()),
+      pendingSync: false
     };
 
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    idbWriteRecord(db);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
 
     const urlInp = document.getElementById("setSyncUrl");
     if (urlInp) urlInp.value = db.settings.syncUrl || "";
@@ -3249,10 +3561,17 @@ Swali la mtumiaji: ${userQuestion}`;
 
   async function pushToCloud() {
     if (!db.settings.syncUrl) return;
+    if (!navigator.onLine) {
+      db.pendingSync = true;
+      idbWriteRecord(db);
+      updateSyncIndicator("busy", "Offline (Pending Sync)");
+      return;
+    }
     updateSyncIndicator("busy", "Inatuma...");
     try {
       const safePayload = {
         ...db,
+        pendingSync: false,
         updatedAt: Date.now(),
         settings: {
           ...db.settings,
@@ -3268,19 +3587,30 @@ Swali la mtumiaji: ${userQuestion}`;
       });
 
       db.updatedAt = safePayload.updatedAt;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      db.pendingSync = false;
+      idbWriteRecord(db);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
       updateSyncIndicator("ok", "Synced");
       const msgEl = document.getElementById("syncStatusMsg");
       if (msgEl) msgEl.textContent = "Imetumwa kwenye wingu: " + new Date().toLocaleTimeString();
     } catch (err) {
+      db.pendingSync = true;
+      idbWriteRecord(db);
       updateSyncIndicator("err", "Sync Error");
     }
   }
 
   async function syncNow(manual = false) {
     if (!db.settings.syncUrl) {
-      updateSyncIndicator("", "Local Only");
+      updateSyncIndicator("", "IndexedDB / Local");
       if (manual) showToast("ℹ️ Weka Google Apps Script URL kwanza kwenye Mipangilio & Sync.");
+      return;
+    }
+    if (!navigator.onLine) {
+      db.pendingSync = true;
+      idbWriteRecord(db);
+      updateSyncIndicator("busy", "Offline (Pending Sync)");
+      if (manual) showToast("📡 Huna data/intaneti sasa. Data zako ziko salama offline na zitasawazishwa data zikirejea.");
       return;
     }
     updateSyncIndicator("busy", "Inasawazisha...");
@@ -3316,10 +3646,26 @@ Swali la mtumiaji: ${userQuestion}`;
       updateSyncIndicator("ok", "Synced");
       if (manual) showToast("☁️ Data za mfumo zimetumwa na kusawazishwa!");
     } catch (e) {
+      db.pendingSync = true;
+      idbWriteRecord(db);
       updateSyncIndicator("err", "Offline / Error");
-      if (manual) showToast("⚠️ Imeshindwa kupakua/kuingiza data. Angalia URL au mtandao.");
+      if (manual) showToast("⚠️ Imeshindwa kupakua/kuingiza data. Angalia URL au data/mtandao.");
     }
   }
+
+  window.addEventListener("online", () => {
+    if (db.settings && db.settings.syncUrl) {
+      showToast("📡 Data/Intaneti imerejea! Inasawazisha data...");
+      syncNow(false);
+    } else {
+      updateSyncIndicator("", "IndexedDB / Local");
+    }
+  });
+
+  window.addEventListener("offline", () => {
+    updateSyncIndicator("busy", db.pendingSync ? "Offline (Pending Sync)" : "Offline");
+    showToast("📴 Huna data/mtandao sasa — unaendelea kutumia mfumo kawaida bila tatizo.");
+  });
 
   // ====== MIPANGILIO & BACKUP ======
   function saveGeminiKey() {
@@ -3562,7 +3908,8 @@ Swali la mtumiaji: ${userQuestion}`;
       closedReports: [],
       shoppingList: [],
       reconciliations: [],
-      updatedAt: Date.now()
+      updatedAt: Date.now(),
+      pendingSync: false
     };
     saveDB();
     renderAll();
@@ -3578,9 +3925,7 @@ Swali la mtumiaji: ${userQuestion}`;
     if (document.getElementById("takwimu").classList.contains("active")) renderCharts();
   }
 
-  function initApp() {
-    loadDB();
-    renderBrandLogos();
+  function syncFormInputsFromDb() {
     const today = getTodayStr();
     document.getElementById("todayBadge").textContent = "📅 " + today;
     document.getElementById("incDate").value = today;
@@ -3597,21 +3942,33 @@ Swali la mtumiaji: ${userQuestion}`;
     document.getElementById("geminiKeyStatus").textContent = db.settings.geminiApiKey
       ? "✅ Gemini API Key imehifadhiwa (Hybrid Mode iko tayari)."
       : "ℹ️ Gemini API Key haijawekwa (Mfumo unatumia Local Engine).";
+  }
 
+  async function initApp() {
+    loadDB();
+    await loadDBFromLargeStorage();
+    renderBrandLogos();
+    registerOfflineServiceWorker();
+    syncFormInputsFromDb();
     updateIncomeLivePreview();
     updateAiModeBadge();
     checkAutoMonthClose();
     renderAll();
 
     if (db.settings.syncUrl) {
-      syncNow(false);
+      if (navigator.onLine) {
+        syncNow(false);
+      } else {
+        updateSyncIndicator("busy", db.pendingSync ? "Offline (Pending Sync)" : "Offline");
+      }
     } else {
-      updateSyncIndicator("", "Local Only");
+      updateSyncIndicator("", "IndexedDB / Local");
     }
   }
 
   loadDB();
   renderBrandLogos();
+  registerOfflineServiceWorker();
 
   if (sessionStorage.getItem(SESSION_KEY) === "1") {
     document.getElementById("loginGate").style.display = "none";

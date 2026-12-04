@@ -960,22 +960,22 @@
 </div>
 
 <!-- ================= HYBRID AI ASSISTANT FLOATING BUTTON & DRAWER ================= -->
-<button type="button" class="ai-fab no-print" onclick="toggleAiDrawer()" title="Fungua Hybrid AI Assistant">
+<button type="button" class="ai-fab no-print" onclick="toggleAiDrawer()" title="Fungua AI Assistant">
   🤖 AI Assistant
 </button>
 
-<div id="aiDrawer" class="ai-drawer no-print" role="dialog" aria-label="Hybrid AI Assistant">
+<div id="aiDrawer" class="ai-drawer no-print" role="dialog" aria-label="AI Assistant">
   <div class="ai-header">
     <div>
-      <div style="font-weight:800; font-size:0.92rem;">🤖 Faustine Hybrid AI</div>
-      <span class="ai-mode-badge" id="aiModeBadge">Mode: Prompt Table/Graph + Local/Hybrid AI</span>
+      <div style="font-weight:800; font-size:0.92rem;">🤖 Faustine AI Assistant</div>
+      <span class="ai-mode-badge" id="aiModeBadge">Fallback Chain • Majibu Safi</span>
     </div>
     <button type="button" class="modal-close" onclick="toggleAiDrawer()" style="background:rgba(255,255,255,0.18); color:#fff;">&times;</button>
   </div>
 
   <div id="aiMessages" class="ai-messages">
     <div class="ai-msg bot">
-      <div class="ai-msg-text">Habari Faustine! Niambie unachotaka nikuonyeshe kupitia prompt — nikuchoree graph au table gani, na tafsiri fupi (interpretation) unataka izingatie nini.</div>
+      <div class="ai-msg-text">Habari Faustine! Nipo tayari kukusaidia. Niambie unachotaka — nikuchoree graph au table gani, au swali lolote la biashara na takwimu.</div>
     </div>
   </div>
 
@@ -1253,8 +1253,20 @@
     location: "Ubungo Msewe, Dar es Salaam, Tanzania"
   };
 
+  // ====== AI ASSISTANT FALLBACK CHAIN (JUU KWENDA CHINI) ======
+  const AI_FALLBACK_CHAIN = [
+    "gemini-4-pro",
+    "gemini-4-flash",
+    "gemini-4-flash-lite",
+    "gemini-3.1-pro",
+    "gemini-3-flash",
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
+    "local-smart-engine"
+  ];
+
   // ====== SYSTEM ARCHITECTURE & UPGRADE VERSION ======
-  const SYSTEM_ARCHITECTURE_VERSION = "v4.3-prompt-driven-visual-ai";
+  const SYSTEM_ARCHITECTURE_VERSION = "v4.4-clean-ai-fallback-chain";
   const SYSTEM_MODULES_MAP = [
     "Dashibodi & Ingiza (Mifuko 3: Mtaji, Akiba, Salio + STATIONERY SERVICE . NET)",
     "Kategoria ya Huduma (Pop-up ndogo kwenye Mapato ya Stationery)",
@@ -1265,7 +1277,7 @@
     "Uchambuzi & Executive AI (Lengo, Kasi, Grafu 4 zenye Wastani + Linganisho la Wiki)",
     "Data Kamili (Vichujio vya Muda/Aina/Mwezi, Jumla Iliyochujwa & CSV)",
     "Ripoti & WhatsApp (Pop-up Ripoti, Smart WhatsApp Digest, PDF & Grafu ya Miezi)",
-    "Mipangilio & Sync (Google Apps Script + Smart Merge, Auto-Lock, Reset Password, Logo & Prompt-Driven Visual AI)"
+    "Mipangilio & Sync (Google Apps Script + Smart Merge, Auto-Lock, Reset Password, Logo & AI)"
   ];
 
   // ====== LOGO EMBLEM, DYNAMIC APP ICON & MANIFEST ======
@@ -3177,7 +3189,6 @@
     const useMonth = q.includes("mwezi") || q.includes("month") || q.includes("siku 30");
     const cd = useMonth ? monthCd : weekCd;
 
-    // 1. Low Stock / Restock Table + Summary
     if (q.includes("low stock") || q.includes("restock") || q.includes("shopping") || q.includes("kuisha") || q.includes("stock")) {
       const items = db.shoppingList || [];
       const rows = items.length > 0
@@ -3209,7 +3220,6 @@
       };
     }
 
-    // 2. Madeni Table
     if (q.includes("deni") || q.includes("madeni") || q.includes("mteja") || q.includes("msambazaji")) {
       const debts = db.debts || [];
       const rows = debts.length > 0
@@ -3238,7 +3248,6 @@
       };
     }
 
-    // 3. Mifuko 3 & Wi-Fi (.NET)
     if (q.includes("mifuko") || q.includes("mtaji") || q.includes("akiba") || q.includes("salio") || q.includes("lengo")) {
       const labels = ["Mtaji Uliobaki", "Akiba", "Salio Lililobaki", "Wi-Fi (.NET)"];
       const vals = [Math.max(0, t.mtajiRem), Math.max(0, t.akibaIn), Math.max(0, t.salioRem), Math.max(0, t.wifiIn)];
@@ -3265,7 +3274,6 @@
       };
     }
 
-    // 4. Monthly Comparison
     if (q.includes("miezi") || q.includes("monthly") || q.includes("kila mwezi")) {
       const mLabels = monthlyComp.labels.length > 0 ? monthlyComp.labels : ["Mwezi Huu"];
       const mStat = monthlyComp.statMonthly.length > 0 ? monthlyComp.statMonthly : [0];
@@ -3296,7 +3304,6 @@
       };
     }
 
-    // 5. Default / General Sales Trend (Stationery vs Wi-Fi or Growth)
     const isGrowth = q.includes("ukuaji") || q.includes("growth");
     const mode = asksTableOnly ? "table" : "graph";
     const chartTitle = isGrowth
@@ -3343,7 +3350,7 @@
 
     const headerDiv = document.createElement("div");
     headerDiv.className = "ai-visual-title";
-    headerDiv.innerHTML = `<span>${stripStarsForAi(spec.title || "Muonekano wa Takwimu")}</span>`;
+    headerDiv.innerHTML = `<span>${cleanAiOutputText(spec.title || "Muonekano wa Takwimu")}</span>`;
     block.appendChild(headerDiv);
 
     if ((spec.mode === "table" || spec.mode === "both") && spec.table && Array.isArray(spec.table.headers) && Array.isArray(spec.table.rows)) {
@@ -3356,7 +3363,7 @@
       const trHead = document.createElement("tr");
       spec.table.headers.forEach(h => {
         const th = document.createElement("th");
-        th.textContent = stripStarsForAi(h);
+        th.textContent = cleanAiOutputText(h);
         trHead.appendChild(th);
       });
       thead.appendChild(trHead);
@@ -3367,7 +3374,7 @@
         const tr = document.createElement("tr");
         (Array.isArray(r) ? r : [r]).forEach(cell => {
           const td = document.createElement("td");
-          td.textContent = stripStarsForAi(cell ?? "");
+          td.textContent = cleanAiOutputText(cell ?? "");
           tr.appendChild(td);
         });
         tbody.appendChild(tr);
@@ -3395,7 +3402,7 @@
       const datasets = spec.chart.datasets.map((ds, idx) => {
         const pal = palette[idx % palette.length];
         return {
-          label: stripStarsForAi(ds.label || `Series ${idx + 1}`),
+          label: cleanAiOutputText(ds.label || `Series ${idx + 1}`),
           data: Array.isArray(ds.data) ? ds.data.map(v => Number(v) || 0) : [],
           borderColor: cType === "doughnut" ? palette.map(p => p.border) : pal.border,
           backgroundColor: cType === "doughnut"
@@ -3410,7 +3417,7 @@
       const chartInst = new Chart(canvas.getContext("2d"), {
         type: cType,
         data: {
-          labels: spec.chart.labels.map(l => stripStarsForAi(l)),
+          labels: spec.chart.labels.map(l => cleanAiOutputText(l)),
           datasets
         },
         options: {
@@ -3431,19 +3438,18 @@
     if (spec.interpretation) {
       const interpDiv = document.createElement("div");
       interpDiv.className = "ai-interp-box";
-      interpDiv.innerHTML = `<strong>Interpretation:</strong> ${stripStarsForAi(spec.interpretation)}`;
+      interpDiv.innerHTML = `<strong>Interpretation:</strong> ${cleanAiOutputText(spec.interpretation)}`;
       block.appendChild(interpDiv);
     }
 
     containerEl.appendChild(block);
   }
 
-  // ====== HYBRID AI ASSISTANT (DATA + USHAURI + MTANDAO + SMALL->LARGE SEQUENTIAL) ======
+  // ====== AI ASSISTANT (CLEAN RESPONSES WITHOUT MODEL/VERSION NAMES + FALLBACK CHAIN) ======
   function updateAiModeBadge() {
     const badge = document.getElementById("aiModeBadge");
     if (!badge) return;
-    const hasKey = Boolean(db.settings && db.settings.geminiApiKey && db.settings.geminiApiKey.trim());
-    badge.textContent = hasKey ? "Mode: Prompt Visual AI + Hybrid Gemini" : "Mode: Prompt Visual AI + Local Engine";
+    badge.textContent = "Msaidizi wa AI • Majibu Safi";
   }
 
   function toggleAiDrawer() {
@@ -3462,12 +3468,16 @@
     }
   }
 
-  function stripStarsForAi(str) {
-    return String(str || "").replace(/\*+/g, "").trim();
+  function cleanAiOutputText(str) {
+    return String(str || "")
+      .replace(/\*+/g, "")
+      .replace(/\b(gemini[\s-]*(4|3\.1|3\.5|3)[\s-]*(pro|flash[\s-]*lite|flash)?|local[\s-]*smart[\s-]*engine|model\s*name|version\s*number)\b/gi, "")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
   }
 
   function isFluentReply(text) {
-    const clean = stripStarsForAi(text);
+    const clean = cleanAiOutputText(text);
     return Boolean(clean && clean.length >= 12);
   }
 
@@ -3479,7 +3489,7 @@
     if (sender === "bot") {
       const textDiv = document.createElement("div");
       textDiv.className = "ai-msg-text";
-      textDiv.textContent = stripStarsForAi(text);
+      textDiv.textContent = cleanAiOutputText(text);
       div.appendChild(textDiv);
 
       if (visualSpec) {
@@ -3703,14 +3713,14 @@
     const cd = ctx.chartData;
 
     if (/^(habari|mambo|salamu|niaje|hey|hi|hello|shikamoo)(\s+.*)?$/i.test(rawTrimmed)) {
-      return `Habari Faustine! Nipo tayari kukuchorea graph au table kulingana na maelekezo yako ya prompt pamoja na interpretation fupi. Unaweza kuniambia nionyeshe nini.`;
+      return `Habari Faustine! Nipo tayari kukusaidia. Niambie unachotaka — nikuchoree graph au table gani, au swali lolote la biashara na takwimu.`;
     }
     if (/^(asante|ahsante|shukran|poa|sawa|ok|okay)(\s+.*)?$/i.test(rawTrimmed)) {
       return `Karibu sana Faustine! Nipo tayari muda wowote ukihitaji graph, table, au uchambuzi.`;
     }
 
     if (wantsVisualOutput(rawQuestion)) {
-      return `Hapa chini nimekuandalia muonekano kulingana na maelekezo yako pamoja na interpretation fupi:`;
+      return `Hapa chini nimekuandalia muonekano kulingana na maelekezo yako pamoja na tafsiri fupi:`;
     }
 
     if (
@@ -3727,8 +3737,8 @@
         ? (db.aiChangeHistory || []).slice(0, 6).map(h => `- [${h.date} ${h.time}] ${h.items.join(" / ")}`).join("\n")
         : "- Hakuna mabadiliko mapya yaliyotokea tangu kuanza kikao hiki.";
       return [
-        `Usomaji Kamili wa Mfumo (${SYSTEM_ARCHITECTURE_VERSION}):`,
-        `Kona/Moduli zilizosomwa (${SYSTEM_MODULES_MAP.length}): ${SYSTEM_MODULES_MAP.join(" • ")}.`,
+        `Usomaji Kamili wa Mfumo:`,
+        `Moduli zilizosomwa (${SYSTEM_MODULES_MAP.length}): ${SYSTEM_MODULES_MAP.join(" • ")}.`,
         `Hali ya sasa: Miamala ${db.transactions.length}, Mtaji ${fmtTZS(t.mtajiRem)}, Akiba ${fmtTZS(t.akibaIn)}, Salio ${fmtTZS(t.salioRem)}, Wi-Fi ${fmtTZS(t.wifiIn)}, Madeni ${(db.debts || []).length}, Matengenezo ${(db.maintenanceLogs || []).length}, Cash-Up ${(db.reconciliations || []).length}, Low Stock ${db.shoppingList.filter(x => isLowStockItem(x)).length}.`,
         `Mabadiliko Yaliyogunduliwa:\n${histLines}`
       ].join("\n");
@@ -3867,7 +3877,7 @@
 
   async function askGeminiIfConfigured(userQuestion, fullContextText) {
     const key = (db.settings && db.settings.geminiApiKey) ? db.settings.geminiApiKey.trim() : "";
-    if (!key) return { ok: false, reason: "Hakuna Gemini API Key iliyohifadhiwa." };
+    if (!key) return { ok: false, reason: "Hakuna API Key iliyohifadhiwa." };
 
     const isShort = wantsDirectShortAnswer(userQuestion);
     const wantsVis = wantsVisualOutput(userQuestion);
@@ -3889,6 +3899,7 @@
     const prompt = `Wewe ni mshauri mkuu wa biashara, mkaguzi wa mfumo na mchambuzi wa data wa Faustine Stationery Services.
 Taarifa rasmi za uongozi: Founder, Mmiliki na CEO wa Faustine Stationery Services ni Faustine Haruni Masingiri (BSc in Mathematics and Statistics, University of Dar es Salaam; Ubungo Msewe, Dar es Salaam).
 ${styleInstruction}
+Usitaje kamwe jina la modeli au namba ya toleo katika majibu yako.
 ${wantsVis ? "" : "Usitumie alama za nyota (* au **) wala Markdown."}
 
 RAMANI, HALI, MABADILIKO NA DATA HALISI YA MFUMO WOTE:
@@ -3896,16 +3907,10 @@ ${fullContextText}
 
 Swali la mtumiaji: ${userQuestion}`;
 
-    const modelsSmallToLarge = [
-      "gemini-3.5-flash-lite",
-      "gemini-3-flash",
-      "gemini-4-flash-lite",
-      "gemini-4-flash",
-      "gemini-4-pro"
-    ];
-
+    const remoteChain = AI_FALLBACK_CHAIN.filter(m => m !== "local-smart-engine");
     let lastErr = "Imeshindwa kupata jibu.";
-    for (const modelName of modelsSmallToLarge) {
+
+    for (const modelName of remoteChain) {
       let modelSucceeded = false;
 
       for (const useSearch of [false, true]) {
@@ -3932,7 +3937,7 @@ Swali la mtumiaji: ${userQuestion}`;
           const data = await res.json();
 
           if (!res.ok) {
-            lastErr = `${data?.error?.message || `HTTP ${res.status}`} (${modelName})`;
+            lastErr = `${data?.error?.message || `HTTP ${res.status}`}`;
             continue;
           }
 
@@ -3948,9 +3953,8 @@ Swali la mtumiaji: ${userQuestion}`;
               modelSucceeded = true;
               return {
                 ok: true,
-                text: stripStarsForAi(parsed.reply || "Huu hapa muonekano uliopendekezwa:"),
-                visualSpec: parsed,
-                modelUsed: modelName
+                text: cleanAiOutputText(parsed.reply || "Huu hapa muonekano uliopendekezwa:"),
+                visualSpec: parsed
               };
             } catch (parseErr) {
               continue;
@@ -3959,13 +3963,13 @@ Swali la mtumiaji: ${userQuestion}`;
 
           if (isFluentReply(rawText)) {
             modelSucceeded = true;
-            return { ok: true, text: stripStarsForAi(rawText), visualSpec: null, modelUsed: modelName };
+            return { ok: true, text: cleanAiOutputText(rawText), visualSpec: null };
           }
         } catch (err) {
           clearTimeout(timer);
           lastErr = err.name === "AbortError"
-            ? `Muda wa kusubiri umezidi (${modelName})`
-            : `${err.message || "Tatizo la mtandao."} (${modelName})`;
+            ? "Muda wa kusubiri umezidi"
+            : (err.message || "Tatizo la mtandao.");
         }
       }
 
@@ -4375,21 +4379,21 @@ Swali la mtumiaji: ${userQuestion}`;
         fullEffect = `Mfuko Tenga wa Wi-Fi: <strong>+${fmtTZS(t.amount)}</strong> (Haugawanywi mifuko 3)`;
       } else if (t.type === "expense") {
         badge = `<span class="badge b-exp">Manunuzi ya Vifaa</span>`;
-        fullDesc = `<strong>Kifaa:</strong> ${t.item || "-"}${t.note ? `<br><span style="color:var(--muted);">Maelezo: ${t.note}</span>` : ""}`;
-        fullEffect = `Imekatwa kwenye Mtaji: <strong style="color:var(--expense);">-${fmtTZS(t.amount)}</strong>`;
-      } else {
+        fullDesc = `<strong>Kifaa:</strong> ${t.item || "-"}<br><span style="color:var(--muted);">${t.note || "Manunuzi ya duka"}</span>`;
+        fullEffect = `Imekatwa kwenye <strong>Mtaji</strong>: <strong>-${fmtTZS(t.amount)}</strong>`;
+      } else if (t.type === "salio") {
         badge = `<span class="badge b-sal">Matumizi ya Salio</span>`;
         fullDesc = `<strong>Sababu:</strong> ${t.note || "-"}`;
-        fullEffect = `Imekatwa kwenye Salio: <strong style="color:var(--salio);">-${fmtTZS(t.amount)}</strong>`;
+        fullEffect = `Imekatwa kwenye <strong>Salio</strong>: <strong>-${fmtTZS(t.amount)}</strong>`;
       }
 
       const shortId = String(t.id || "").slice(-6).toUpperCase();
       return `
         <tr>
-          <td><strong>#${shortId}</strong><br><span style="color:var(--muted);font-size:0.78rem;">${t.date}</span></td>
+          <td><strong>${t.date || "-"}</strong><br><span style="font-size:0.72rem;color:var(--muted);">ID: #${shortId}</span></td>
           <td>${badge}</td>
           <td>${fullDesc}</td>
-          <td style="font-weight:800;">${fmtTZS(t.amount)}</td>
+          <td style="font-weight:800;white-space:nowrap;">${fmtTZS(t.amount)}</td>
           <td style="font-size:0.8rem;">${fullEffect}</td>
           <td><button class="btn btn-outline btn-sm" onclick="deleteTx('${t.id}')">Futa</button></td>
         </tr>
@@ -4399,41 +4403,61 @@ Swali la mtumiaji: ${userQuestion}`;
 
   function exportCSV() {
     if (db.transactions.length === 0) return showToast("Hakuna data ya kupakua.");
-    const rows = [["ID", "Tarehe", "Aina", "Kategoria", "Kifaa/Maelezo", "Kiasi_TZS", "Mtaji", "Akiba", "Salio"]];
+    const rows = [["ID", "Tarehe", "Aina", "Kategoria", "Kifaa/Maelezo", "Kiasi (TZS)", "Mtaji", "Akiba", "Salio"]];
     db.transactions.forEach(t => {
       rows.push([
-        t.id || "",
+        t.id,
         t.date,
         t.type,
         t.category || "",
-        `"${(t.item || t.note || "").replace(/"/g, '""')}"`,
+        (t.item || t.note || "").replace(/,/g, " "),
         t.amount,
         t.split ? t.split.mtaji : 0,
         t.split ? t.split.akiba : 0,
         t.split ? t.split.salio : 0
       ]);
     });
-    const csvContent = "data:text/csv;charset=utf-8," + rows.map(r => r.join(",")).join("\n");
-    const link = document.createElement("a");
-    link.href = encodeURI(csvContent);
-    link.download = `Faustine_Stationery_Data_${getTodayStr()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const csv = rows.map(r => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Faustine_Stationery_Data_${getTodayStr()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("⬇️ Faili la CSV limepakuliwa!");
   }
 
-  // ====== RIPOTI ZA MWEZI, POP-UP VIEWER, PDF PRINT & MONTHLY COMPARISON GRAPH ======
+  // ====== RIPOTI, MIEZI, POP-UP VIEWER, PRINT/PDF & GRAFU YA MLINGANISHO WA MWEZI ======
+  function checkMonthEndAlert() {
+    const now = new Date();
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const ym = getMonthKey(toLocalDateStr(now));
+    const alreadyClosed = db.closedReports.some(r => r.ym === ym);
+    const alertBox = document.getElementById("monthEndAlert");
+
+    if (now.getDate() === lastDay && !alreadyClosed) {
+      alertBox.innerHTML = `
+        <div class="alert-banner">
+          <div><strong>🔔 Leo ni siku ya mwisho ya mwezi (${getMonthName(ym)})!</strong> Funga ripoti ya mwezi na tuma muhtasari WhatsApp.</div>
+          <button class="btn btn-primary btn-sm" onclick="manualCloseCurrentMonth()">Funga Mwezi Sasa</button>
+        </div>
+      `;
+    } else {
+      alertBox.innerHTML = "";
+    }
+  }
+
   function buildMonthSummaryText(ym) {
-    let stat = 0, wifi = 0, exp = 0, salioExp = 0, mtajiIn = 0, akibaIn = 0, salioIn = 0, txCount = 0;
+    let stat = 0, wifi = 0, exp = 0, salioExp = 0, mtajiSplit = 0, akibaSplit = 0, salioSplit = 0;
     db.transactions.forEach(t => {
       if (getMonthKey(t.date) === ym) {
-        txCount++;
         if (t.type === "stationery") {
           stat += t.amount;
           if (t.split) {
-            mtajiIn += t.split.mtaji;
-            akibaIn += t.split.akiba;
-            salioIn += t.split.salio;
+            mtajiSplit += t.split.mtaji;
+            akibaSplit += t.split.akiba;
+            salioSplit += t.split.salio;
           }
         } else if (t.type === "wifi") {
           wifi += t.amount;
@@ -4445,98 +4469,29 @@ Swali la mtumiaji: ${userQuestion}`;
       }
     });
 
-    const p = computeGoalProjection();
-    const totalRev = stat + wifi;
-    const netProfit = totalRev - exp - salioExp;
-
-    return `RIPOTI YA MWEZI: ${getMonthName(ym).toUpperCase()}\n` +
-           `FAUSTINE STATIONERY SERVICES\n` +
-           `----------------------------------\n` +
-           `• Idadi ya Miamala: ${txCount}\n` +
-           `• Mapato ya Stationery: ${fmtTZS(stat)}\n` +
-           `• STATIONERY SERVICE . NET (Wi-Fi): ${fmtTZS(wifi)}\n` +
-           `• Jumla Kuu ya Mapato: ${fmtTZS(totalRev)}\n` +
-           `----------------------------------\n` +
-           `• Mgawanyo Stationery: Mtaji ${fmtTZS(mtajiIn)} | Akiba ${fmtTZS(akibaIn)} | Salio ${fmtTZS(salioIn)}\n` +
-           `• Manunuzi ya Vifaa (Mtaji): -${fmtTZS(exp)}\n` +
-           `• Matumizi ya Salio: -${fmtTZS(salioExp)}\n` +
-           `• Faida Halisi ya Mwezi: ${fmtTZS(netProfit)}\n` +
-           `• Makadirio ya Lengo (${fmtTZS(p.goal)}): ${p.fullDateCombo}`;
+    const netTotal = (stat + wifi) - (exp + salioExp);
+    return {
+      ym,
+      stat, wifi, exp, salioExp, mtajiSplit, akibaSplit, salioSplit, netTotal,
+      text: `📊 *RIPOTI YA MWEZI: ${getMonthName(ym).toUpperCase()}*\n` +
+            `*FAUSTINE STATIONERY SERVICES*\n` +
+            `----------------------------------\n` +
+            `• Mapato Stationery: ${fmtTZS(stat)}\n` +
+            `  - Mtaji: ${fmtTZS(mtajiSplit)} | Akiba: ${fmtTZS(akibaSplit)} | Salio: ${fmtTZS(salioSplit)}\n` +
+            `• STATIONERY SERVICE . NET (Wi-Fi): ${fmtTZS(wifi)}\n` +
+            `• Manunuzi ya Vifaa (Mtaji): -${fmtTZS(exp)}\n` +
+            `• Matumizi ya Salio: -${fmtTZS(salioExp)}\n` +
+            `----------------------------------\n` +
+            `• *Jumla ya Mapato (Stat + Wi-Fi):* ${fmtTZS(stat + wifi)}\n` +
+            `• *Ukuaji Halisi wa Mwezi:* ${fmtTZS(netTotal)}`
+    };
   }
 
-  function printCurrentMonthReportPDF() {
-    const ym = getMonthKey(getTodayStr());
-    const p = computeGoalProjection();
-    const t = calculateTotals();
-    let stat = 0, wifi = 0, exp = 0, salioExp = 0, mtajiIn = 0, akibaIn = 0, salioIn = 0;
-    db.transactions.forEach(x => {
-      if (getMonthKey(x.date) === ym) {
-        if (x.type === "stationery") {
-          stat += x.amount;
-          if (x.split) { mtajiIn += x.split.mtaji; akibaIn += x.split.akiba; salioIn += x.split.salio; }
-        } else if (x.type === "wifi") wifi += x.amount;
-        else if (x.type === "expense") exp += x.amount;
-        else if (x.type === "salio") salioExp += x.amount;
-      }
-    });
-
-    const bizLoc = (db.settings && db.settings.bizLocation) || "Ubungo Msewe, Dar es Salaam";
-    const bizPh = (db.settings && db.settings.bizPhone) || "0612147790";
-    const win = window.open("", "_blank", "width=820,height=700");
-    win.document.write(`
-      <!DOCTYPE html>
-      <html lang="sw">
-      <head>
-        <meta charset="UTF-8">
-        <title>Ripoti ya Mwezi - ${getMonthName(ym)}</title>
-        <style>
-          body { font-family: Arial, sans-serif; padding: 30px; color: #0f172a; }
-          .top { display:flex; align-items:center; gap:16px; border-bottom:2px solid #1e3a8a; padding-bottom:14px; margin-bottom:20px; }
-          .top h1 { margin:0; font-size:20px; color:#1e3a8a; }
-          .top p { margin:3px 0 0; font-size:13px; color:#475569; }
-          table { width:100%; border-collapse:collapse; margin-bottom:18px; font-size:14px; }
-          th, td { border:1px solid #cbd5e1; padding:10px 12px; text-align:left; }
-          th { background:#f1f5f9; }
-          .foot { margin-top:26px; font-size:12px; color:#64748b; border-top:1px solid #e2e8f0; padding-top:10px; display:flex; justify-content:space-between; }
-        </style>
-      </head>
-      <body>
-        <div class="top">
-          ${getLinkedLogoHtml(66)}
-          <div>
-            <h1>FAUSTINE STATIONERY SERVICES</h1>
-            <p>${bizLoc} | Simu: ${bizPh} | Ripoti ya ${getMonthName(ym)}</p>
-          </div>
-        </div>
-        <table>
-          <thead><tr><th>Kipengele</th><th>Kiasi / Maelezo</th></tr></thead>
-          <tbody>
-            <tr><td>Mapato ya Stationery</td><td><strong>${fmtTZS(stat)}</strong></td></tr>
-            <tr><td>STATIONERY SERVICE . NET (Wi-Fi)</td><td><strong>${fmtTZS(wifi)}</strong></td></tr>
-            <tr><td>Jumla Kuu ya Mapato</td><td><strong>${fmtTZS(stat + wifi)}</strong></td></tr>
-            <tr><td>Mgawanyo wa Mwezi</td><td>Mtaji: ${fmtTZS(mtajiIn)} | Akiba: ${fmtTZS(akibaIn)} | Salio: ${fmtTZS(salioIn)}</td></tr>
-            <tr><td>Manunuzi ya Vifaa (Mtaji)</td><td>-${fmtTZS(exp)}</td></tr>
-            <tr><td>Matumizi ya Salio</td><td>-${fmtTZS(salioExp)}</td></tr>
-            <tr><td>Faida Halisi ya Mwezi</td><td><strong>${fmtTZS((stat + wifi) - (exp + salioExp))}</strong></td></tr>
-            <tr><td>Mizania ya Jumla ya Mifuko</td><td>Mtaji Uliobaki: ${fmtTZS(t.mtajiRem)} | Akiba: ${fmtTZS(t.akibaIn)} | Salio: ${fmtTZS(t.salioRem)}</td></tr>
-            <tr><td>Makadirio ya Lengo (${fmtTZS(p.goal)})</td><td>${p.fullDateCombo}</td></tr>
-          </tbody>
-        </table>
-        <div class="foot">
-          <span>Imetolewa: ${getTodayStr()}</span>
-          <span>@Faustine_Stationery_Service</span>
-        </div>
-        <script>window.onload = function(){ window.print(); };<\/script>
-      </body>
-      </html>
-    `);
-    win.document.close();
-  }
-
-  function openMonthReportModal(ym, titleText) {
+  function openMonthReportModal(ym) {
+    const info = buildMonthSummaryText(ym);
     activeModalMonthYm = ym;
-    document.getElementById("monthReportModalTitle").textContent = titleText || `📅 Ripoti ya ${getMonthName(ym)}`;
-    document.getElementById("monthReportModalBody").textContent = buildMonthSummaryText(ym);
+    document.getElementById("monthReportModalTitle").textContent = `📅 Ripoti ya ${getMonthName(ym)}`;
+    document.getElementById("monthReportModalBody").textContent = info.text;
     document.getElementById("monthReportModal").classList.add("open");
   }
 
@@ -4546,19 +4501,130 @@ Swali la mtumiaji: ${userQuestion}`;
 
   function copyActiveModalReport() {
     if (!activeModalMonthYm) return;
-    const txt = buildMonthSummaryText(activeModalMonthYm);
-    navigator.clipboard?.writeText(txt).then(() => showToast("📋 Ripoti imenakiliwa!")).catch(() => showToast("Imeshindwa kunakili."));
+    const info = buildMonthSummaryText(activeModalMonthYm);
+    navigator.clipboard.writeText(info.text).then(() => showToast("📋 Ripoti imenakiliwa!")).catch(() => showToast("Imeshindwa kunakili."));
   }
 
   function printActiveModalReport() {
     if (!activeModalMonthYm) return;
-    printCurrentMonthReportPDF();
+    printReportForMonth(activeModalMonthYm);
   }
 
   function shareActiveModalReportWA() {
     if (!activeModalMonthYm) return;
-    const txt = buildMonthSummaryText(activeModalMonthYm);
-    sendWhatsAppText(encodeURIComponent(txt));
+    const info = buildMonthSummaryText(activeModalMonthYm);
+    sendWhatsAppText(encodeURIComponent(info.text));
+  }
+
+  function printReportForMonth(ym) {
+    const info = buildMonthSummaryText(ym);
+    const closedRecord = db.closedReports.find(r => r.ym === ym);
+    const monthTxs = db.transactions
+      .filter(t => getMonthKey(t.date) === ym)
+      .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+
+    const txRowsHtml = monthTxs.length > 0
+      ? monthTxs.map((t, idx) => {
+          const typeLabel = t.type === "stationery" ? `Stationery [${t.category || "Stationery"}]`
+            : t.type === "wifi" ? "Wi-Fi (.NET)"
+            : t.type === "expense" ? "Manunuzi (Mtaji)"
+            : "Matumizi (Salio)";
+          const detailText = t.item ? `${t.item}${t.note ? " — " + t.note : ""}` : (t.note || "-");
+          return `
+            <tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td>${t.date || "-"}</td>
+              <td>${typeLabel}</td>
+              <td>${detailText}</td>
+              <td style="text-align:right;font-weight:700;">${fmtTZS(t.amount)}</td>
+            </tr>
+          `;
+        }).join("")
+      : `<tr><td colspan="5" style="text-align:center;color:#64748b;">Hakuna miamala katika mwezi huu.</td></tr>`;
+
+    const printWin = window.open("", "_blank", "width=850,height=720");
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html lang="sw">
+      <head>
+        <meta charset="UTF-8">
+        <title>Ripoti ya ${getMonthName(ym)} - FAUSTINE STATIONERY SERVICES</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 28px; color: #0f172a; line-height: 1.45; }
+          .header { text-align: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 18px; }
+          .header h1 { margin: 0; font-size: 20px; color: #0f172a; }
+          .header p { margin: 4px 0 0; font-size: 13px; color: #475569; }
+          .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
+          .box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; background: #f8fafc; }
+          .box-title { font-size: 11px; text-transform: uppercase; color: #475569; font-weight: 700; }
+          .box-val { font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 3px; }
+          table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+          th, td { border: 1px solid #cbd5e1; padding: 7px 9px; }
+          th { background: #eff6ff; color: #0f172a; text-align: left; }
+          .footer { margin-top: 24px; font-size: 12px; color: #475569; border-top: 1px solid #cbd5e1; padding-top: 10px; display: flex; justify-content: space-between; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div style="margin-bottom:8px;">${getLinkedLogoHtml(64)}</div>
+          <h1>FAUSTINE STATIONERY SERVICE</h1>
+          <p>${(db.settings && db.settings.bizLocation) || "Ubungo Msewe, Dar es Salaam"} | Simu: ${(db.settings && db.settings.bizPhone) || "0612147790"}</p>
+          <p style="font-weight:700;color:#0f172a;margin-top:6px;">RIPOTI RASMI YA MWEZI: ${getMonthName(ym).toUpperCase()} ${closedRecord ? "(IMEFUNGWA: " + closedRecord.closedAt + ")" : "(INAENDELEA)"}</p>
+        </div>
+
+        <div class="summary-grid">
+          <div class="box">
+            <div class="box-title">Mapato ya Stationery</div>
+            <div class="box-val">${fmtTZS(info.stat)}</div>
+            <div style="font-size:12px;color:#475569;margin-top:3px;">Mtaji: ${fmtTZS(info.mtajiSplit)} • Akiba: ${fmtTZS(info.akibaSplit)} • Salio: ${fmtTZS(info.salioSplit)}</div>
+          </div>
+          <div class="box">
+            <div class="box-title">STATIONERY SERVICE . NET (Wi-Fi)</div>
+            <div class="box-val">${fmtTZS(info.wifi)}</div>
+            <div style="font-size:12px;color:#475569;margin-top:3px;">Jumla ya Mapato (Stat + Wi-Fi): ${fmtTZS(info.stat + info.wifi)}</div>
+          </div>
+          <div class="box">
+            <div class="box-title">Manunuzi ya Vifaa &amp; Matumizi Salio</div>
+            <div class="box-val">-${fmtTZS(info.exp + info.salioExp)}</div>
+            <div style="font-size:12px;color:#475569;margin-top:3px;">Manunuzi: ${fmtTZS(info.exp)} • Salio: ${fmtTZS(info.salioExp)}</div>
+          </div>
+          <div class="box">
+            <div class="box-title">Ukuaji Halisi wa Mwezi</div>
+            <div class="box-val">${fmtTZS(info.netTotal)}</div>
+            <div style="font-size:12px;color:#475569;margin-top:3px;">Idadi ya miamala: ${monthTxs.length}</div>
+          </div>
+        </div>
+
+        <h3 style="font-size:14px;margin-bottom:6px;">Orodha ya Miamala ya ${getMonthName(ym)}</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:40px;text-align:center;">#</th>
+              <th style="width:95px;">Tarehe</th>
+              <th style="width:145px;">Aina</th>
+              <th>Maelezo / Kifaa</th>
+              <th style="width:115px;text-align:right;">Kiasi</th>
+            </tr>
+          </thead>
+          <tbody>${txRowsHtml}</tbody>
+        </table>
+
+        <div class="footer">
+          <span>@Faustine_Stationery_Service</span>
+          <span>Imetolewa: ${getTodayStr()}</span>
+        </div>
+        <script>
+          window.onload = function() { window.print(); };
+        <\/script>
+      </body>
+      </html>
+    `);
+    printWin.document.close();
+  }
+
+  function printCurrentMonthReportPDF() {
+    const ym = getMonthKey(getTodayStr());
+    printReportForMonth(ym);
   }
 
   function buildMonthlyComparisonSeries() {
@@ -4568,21 +4634,20 @@ Swali la mtumiaji: ${userQuestion}`;
       if (mk && mk.length === 7) monthSet.add(mk);
     });
     db.closedReports.forEach(r => {
-      if (r.monthKey && r.monthKey.length === 7) monthSet.add(r.monthKey);
+      if (r.ym && r.ym.length === 7) monthSet.add(r.ym);
     });
-    monthSet.add(getMonthKey(getTodayStr()));
 
     const months = Array.from(monthSet).sort();
     const statMonthly = [];
     const wifiMonthly = [];
     const totalMonthly = [];
 
-    months.forEach(ym => {
+    months.forEach(m => {
       let s = 0, w = 0;
       db.transactions.forEach(t => {
-        if (getMonthKey(t.date) === ym) {
-          if (t.type === "stationery") s += t.amount;
-          if (t.type === "wifi") w += t.amount;
+        if (getMonthKey(t.date) === m) {
+          if (t.type === "stationery") s += Number(t.amount || 0);
+          else if (t.type === "wifi") w += Number(t.amount || 0);
         }
       });
       statMonthly.push(s);
@@ -4601,41 +4666,58 @@ Swali la mtumiaji: ${userQuestion}`;
 
   function renderMonthlyComparisonChart() {
     const canvas = document.getElementById("chartMonthlyComparisonLine");
+    const interpEl = document.getElementById("interpMonthlyComparison");
     if (!canvas) return;
-    const comp = buildMonthlyComparisonSeries();
 
+    const dataObj = buildMonthlyComparisonSeries();
     if (charts.monthlyComp) charts.monthlyComp.destroy();
+
+    if (dataObj.months.length === 0) {
+      charts.monthlyComp = new Chart(canvas, {
+        type: "line",
+        data: {
+          labels: ["Hakuna Data"],
+          datasets: [{ label: "Jumla ya Mapato (TZS)", data: [0], borderColor: "#1e3a8a", tension: 0.35 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+      if (interpEl) {
+        interpEl.innerHTML = `<strong>Uchambuzi wa Miezi:</strong> Bado hakuna miamala ya miezi mingi iliyorekodiwa. Ingiza mapato ili grafu ya mlinganisho wa kila mwezi ionyeshe takwimu za ulinganifu kimwezi.`;
+      }
+      return;
+    }
+
     charts.monthlyComp = new Chart(canvas, {
       type: "line",
       data: {
-        labels: comp.labels,
+        labels: dataObj.labels,
         datasets: [
           {
-            label: "Jumla ya Mapato (TZS)",
-            data: comp.totalMonthly,
-            borderColor: "#0f172a",
-            backgroundColor: "rgba(15, 23, 42, 0.08)",
-            fill: false,
+            label: "Jumla ya Mapato (Stat + Wi-Fi)",
+            data: dataObj.totalMonthly,
+            borderColor: "#1e3a8a",
+            backgroundColor: "rgba(30, 58, 138, 0.12)",
+            fill: true,
             tension: 0.35,
             pointRadius: 4
           },
           {
-            label: "Mauzo ya Stationery (TZS)",
-            data: comp.statMonthly,
-            borderColor: "#1d4ed8",
-            backgroundColor: "rgba(29, 78, 216, 0.12)",
+            label: "Mauzo ya Stationery",
+            data: dataObj.statMonthly,
+            borderColor: "#0284c7",
+            backgroundColor: "rgba(2, 132, 199, 0.08)",
             fill: false,
             tension: 0.35,
-            pointRadius: 4
+            pointRadius: 3
           },
           {
-            label: "STATIONERY SERVICE . NET / Wi-Fi (TZS)",
-            data: comp.wifiMonthly,
+            label: "STATIONERY SERVICE . NET (Wi-Fi)",
+            data: dataObj.wifiMonthly,
             borderColor: "#ec4899",
-            backgroundColor: "rgba(236, 72, 153, 0.14)",
+            backgroundColor: "rgba(236, 72, 153, 0.08)",
             fill: false,
             tension: 0.35,
-            pointRadius: 4
+            pointRadius: 3
           }
         ]
       },
@@ -4647,73 +4729,52 @@ Swali la mtumiaji: ${userQuestion}`;
       }
     });
 
-    const interpEl = document.getElementById("interpMonthlyComparison");
-    if (comp.months.length === 0) {
-      interpEl.innerHTML = "<strong>Tafsiri ya Ulinganisho wa Miezi:</strong> Hakuna data ya kutosha ya miezi kulinganisha bado.";
-      return;
-    }
-    const maxTot = Math.max(...comp.totalMonthly);
-    const bestIdx = comp.totalMonthly.indexOf(maxTot);
-    const bestMonth = comp.labels[bestIdx] || "-";
-    const lastIdx = comp.totalMonthly.length - 1;
-    const lastTotal = comp.totalMonthly[lastIdx] || 0;
-    const prevTotal = lastIdx > 0 ? (comp.totalMonthly[lastIdx - 1] || 0) : null;
+    const maxTot = Math.max(...dataObj.totalMonthly);
+    const bestIdx = dataObj.totalMonthly.indexOf(maxTot);
+    const bestMonthLabel = dataObj.labels[bestIdx] || "-";
+    const avgTot = dataObj.totalMonthly.reduce((a, b) => a + b, 0) / dataObj.totalMonthly.length;
+    const lastTot = dataObj.totalMonthly[dataObj.totalMonthly.length - 1];
+    const lastLabel = dataObj.labels[dataObj.labels.length - 1];
 
-    let comparePrevText = "Huu ndio mwezi wa kwanza kwenye rekodi.";
-    if (prevTotal !== null) {
-      const diff = lastTotal - prevTotal;
-      const pct = prevTotal > 0 ? ((Math.abs(diff) / prevTotal) * 100).toFixed(1) : "100.0";
-      comparePrevText = diff >= 0
-        ? `Mwezi wa sasa (${comp.labels[lastIdx]}) umepanda kwa <strong>+${fmtTZS(diff)} (+${pct}%)</strong> ukilinganishwa na ${comp.labels[lastIdx - 1]}.`
-        : `Mwezi wa sasa (${comp.labels[lastIdx]}) umeshuka kwa <strong>-${fmtTZS(Math.abs(diff))} (-${pct}%)</strong> ukilinganishwa na ${comp.labels[lastIdx - 1]}.`;
+    if (interpEl) {
+      interpEl.innerHTML = `<strong>Tafsiri ya Mlinganisho wa Kila Mwezi:</strong> Wastani wa jumla ya mapato kwa mwezi ni <strong>${fmtTZS(avgTot)}</strong>. Mwezi ulioongoza kwa mauzo ya juu ni <strong>${bestMonthLabel} (${fmtTZS(maxTot)})</strong>, na mwezi wa mwisho (<strong>${lastLabel}</strong>) una jumla ya <strong>${fmtTZS(lastTot)}</strong>. Tumia mlinganisho huu kutambua miezi yenye msimu mkubwa (kama kufungua shule/mitihani) na kuandaa stock mapema.`;
     }
-
-    interpEl.innerHTML = `<strong>Tafsiri ya Ulinganisho wa Miezi:</strong> Mwezi uliokuwa na jumla kubwa zaidi ya mapato ni <strong>${bestMonth} (${fmtTZS(maxTot)})</strong>. ${comparePrevText} Linganisha mwenendo wa Stationery na Wi-Fi (.NET) ili kubaini miezi yenye mzunguko mkubwa na kujiandaa mapema na stock.`;
   }
 
   function renderReports() {
-    const curYm = getMonthKey(getTodayStr());
-    let stat = 0, wifi = 0, exp = 0, salioExp = 0;
-    db.transactions.forEach(t => {
-      if (getMonthKey(t.date) === curYm) {
-        if (t.type === "stationery") stat += t.amount;
-        if (t.type === "wifi") wifi += t.amount;
-        if (t.type === "expense") exp += t.amount;
-        if (t.type === "salio") salioExp += t.amount;
-      }
-    });
-
+    const ym = getMonthKey(getTodayStr());
+    const info = buildMonthSummaryText(ym);
     document.getElementById("currentMonthPreview").innerHTML = `
-      <div class="report-row-item" onclick="openMonthReportModal('${curYm}', '📅 Ripoti ya Mwezi Wa Sasa (${getMonthName(curYm)})')">
+      <div class="report-row-item" onclick="openMonthReportModal('${ym}')">
         <div>
           <div class="report-row-title">
-            <span>📅 ${getMonthName(curYm)} (Mwezi Wa Sasa)</span>
-            <span class="badge b-stat">Bofya Kufungua Ripoti</span>
+            <span>📅 Ripoti ya Mwezi: ${getMonthName(ym)}</span>
+            <span class="badge b-stat">Mwezi Huu</span>
           </div>
           <div class="report-row-meta">
-            Stat: ${fmtTZS(stat)} • Wi-Fi: ${fmtTZS(wifi)} • Jumla: ${fmtTZS(stat + wifi)} • Gharama: -${fmtTZS(exp + salioExp)}
+            Mapato: ${fmtTZS(info.stat + info.wifi)} • Manunuzi/Salio: -${fmtTZS(info.exp + info.salioExp)} • Ukuaji: ${fmtTZS(info.netTotal)}
           </div>
         </div>
-        <button type="button" class="btn btn-outline btn-sm" onclick="event.stopPropagation(); openMonthReportModal('${curYm}', '📅 Ripoti ya Mwezi Wa Sasa (${getMonthName(curYm)})')">Fungua</button>
+        <span class="btn btn-outline btn-sm">🔍 Fungua Pop-Up</span>
       </div>
     `;
 
-    const closedEl = document.getElementById("closedReportsList");
+    const listEl = document.getElementById("closedReportsList");
     if (db.closedReports.length === 0) {
-      closedEl.innerHTML = `<p style="color:var(--muted);font-size:0.86rem;">Hakuna mwezi uliofungwa bado. Mfumo hufunga kiotomatiki mwezi mpya unapoanza, au unaweza kubofya "Funga Mwezi Sasa".</p>`;
+      listEl.innerHTML = `<p style="color:var(--muted);font-size:0.86rem;">Hakuna mwezi uliofungwa bado.</p>`;
     } else {
-      closedEl.innerHTML = db.closedReports.map(r => `
-        <div class="report-row-item" onclick="openMonthReportModal('${r.monthKey}', '🗂️ Ripoti Iliyofungwa: ${r.label}')">
+      listEl.innerHTML = [...db.closedReports].reverse().map(r => `
+        <div class="report-row-item" onclick="openMonthReportModal('${r.ym}')">
           <div>
             <div class="report-row-title">
-              <span>🗂️ ${r.label}</span>
-              <span class="badge b-ok">Imefungwa</span>
+              <span>🗂️ ${getMonthName(r.ym)}</span>
+              <span class="badge b-ok">Imefungwa (${r.closedAt})</span>
             </div>
             <div class="report-row-meta">
-              Stat: ${fmtTZS(r.stat)} • Wi-Fi: ${fmtTZS(r.wifi)} • Jumla: ${fmtTZS(r.stat + r.wifi)} • Imefungwa: ${r.closedDate}
+              Stat: ${fmtTZS(r.stat || 0)} • Wi-Fi: ${fmtTZS(r.wifi || 0)} • Ukuaji: ${fmtTZS(r.netTotal || 0)}
             </div>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" onclick="event.stopPropagation(); openMonthReportModal('${r.monthKey}', '🗂️ Ripoti Iliyofungwa: ${r.label}')">Fungua</button>
+          <span class="btn btn-outline btn-sm">🔍 Fungua Pop-Up</span>
         </div>
       `).join("");
     }
@@ -4721,100 +4782,67 @@ Swali la mtumiaji: ${userQuestion}`;
     renderMonthlyComparisonChart();
   }
 
-  function checkAutoMonthClose() {
-    const now = new Date();
-    const curYm = getMonthKey(toLocalDateStr(now));
-    const prevDate = new Date(now.getFullYear(), now.getMonth(), 0);
-    const prevYm = getMonthKey(toLocalDateStr(prevDate));
-
-    const hasPrevTx = db.transactions.some(t => getMonthKey(t.date) === prevYm);
-    const alreadyClosed = db.closedReports.some(r => r.monthKey === prevYm);
-
-    if (hasPrevTx && !alreadyClosed && now.getDate() <= 5) {
-      closeSpecificMonth(prevYm, true);
-      document.getElementById("monthEndAlert").innerHTML = `
-        <div class="alert-banner">
-          <div><strong>🎉 Mwezi mpya (${getMonthName(curYm)}) umeanza!</strong> Ripoti ya <strong>${getMonthName(prevYm)}</strong> imefungwa kiotomatiki.</div>
-          <button class="btn btn-wa btn-sm" onclick="openTab('ripoti', document.querySelectorAll('.tab-btn')[3])">Angalia Ripoti</button>
-        </div>
-      `;
-    }
-  }
-
   function manualCloseCurrentMonth() {
-    const curYm = getMonthKey(getTodayStr());
-    if (!confirm(`Unataka kufunga na kuhifadhi kumbukumbu ya ripoti ya ${getMonthName(curYm)} sasa?`)) return;
-    closeSpecificMonth(curYm, false);
+    const ym = getMonthKey(getTodayStr());
+    if (!confirm(`Unataka kufunga ripoti ya ${getMonthName(ym)} sasa?`)) return;
+    const info = buildMonthSummaryText(ym);
+    const idx = db.closedReports.findIndex(r => r.ym === ym);
+    const record = {
+      ym,
+      stat: info.stat,
+      wifi: info.wifi,
+      exp: info.exp,
+      salioExp: info.salioExp,
+      netTotal: info.netTotal,
+      closedAt: getTodayStr(),
+      updatedAt: Date.now()
+    };
+    if (idx >= 0) db.closedReports[idx] = record;
+    else db.closedReports.push(record);
+    saveDB();
     renderReports();
-    showToast(`🔒 Ripoti ya ${getMonthName(curYm)} imehifadhiwa!`);
+    showToast(`🔒 Ripoti ya ${getMonthName(ym)} imefungwa!`);
   }
 
-  function closeSpecificMonth(ym, silent) {
-    let stat = 0, wifi = 0, exp = 0, salioExp = 0;
-    db.transactions.forEach(t => {
-      if (getMonthKey(t.date) === ym) {
-        if (t.type === "stationery") stat += t.amount;
-        if (t.type === "wifi") wifi += t.amount;
-        if (t.type === "expense") exp += t.amount;
-        if (t.type === "salio") salioExp += t.amount;
-      }
-    });
-    const idx = db.closedReports.findIndex(r => r.monthKey === ym);
-    const rep = {
-      monthKey: ym,
-      label: getMonthName(ym),
-      stat, wifi, exp, salioExp,
-      closedDate: getTodayStr()
-    };
-    if (idx >= 0) db.closedReports[idx] = rep;
-    else db.closedReports.unshift(rep);
-    saveDB();
-    if (!silent) renderReports();
+  function sendWhatsAppText(encodedMsg) {
+    const waUrl = `https://wa.me/?text=${encodedMsg}`;
+    const win = window.open(waUrl, "_blank", "noopener,noreferrer");
+    if (!win) {
+      window.location.href = waUrl;
+    }
   }
 
   function shareCurrentMonthWA() {
     const ym = getMonthKey(getTodayStr());
-    sendWhatsAppText(encodeURIComponent(buildMonthSummaryText(ym)));
+    const info = buildMonthSummaryText(ym);
+    sendWhatsAppText(encodeURIComponent(info.text));
   }
 
-  function sendWhatsAppText(encodedText) {
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    const url = isMobile
-      ? `[https://api.whatsapp.com/send?text=$](https://api.whatsapp.com/send?text=$){encodedText}`
-      : `[https://web.whatsapp.com/send?text=$](https://web.whatsapp.com/send?text=$){encodedText}`;
-    const win = window.open(url, "_blank", "noopener,noreferrer");
-    if (!win) {
-      window.location.href = url;
-    }
-  }
-
-  // ====== MIPANGILIO, GEMINI KEY & GOOGLE APPS SCRIPT CLOUD SYNC ======
+  // ====== MIPANGILIO & GOOGLE APPS SCRIPT CLOUD SYNC ======
   function saveSyncUrl() {
     const url = document.getElementById("setSyncUrl").value.trim();
     db.settings.syncUrl = url;
-    db.pendingSync = Boolean(url);
     saveDB(true);
     if (url) {
-      showToast("☁️ Kiungo cha Cloud Sync kimehifadhiwa!");
+      updateSyncIndicator("busy", "Inasawazisha...");
       syncNow(true);
     } else {
       updateSyncIndicator("", "Local Only");
-      showToast("Kiungo kimeondolewa.");
+      document.getElementById("syncStatusMsg").textContent = "Kiungo kimeondolewa.";
     }
+    showToast("☁️ Mipangilio ya Sync imehifadhiwa!");
   }
 
   function saveGeminiKey() {
-    const key = (document.getElementById("setGeminiKey")?.value || "").trim();
+    const key = document.getElementById("setGeminiKey").value.trim();
     db.settings.geminiApiKey = key;
     saveDB(true);
     updateAiModeBadge();
-    const st = document.getElementById("geminiKeyStatus");
-    if (st) {
-      st.textContent = key
-        ? "Gemini API Key imehifadhiwa (Hybrid AI inatumia Gemini + Local fallback)."
-        : "Hakuna Gemini API Key — mfumo unatumia Local Intelligent Engine.";
+    const statusEl = document.getElementById("geminiKeyStatus");
+    if (statusEl) {
+      statusEl.textContent = key ? "API Key imehifadhiwa." : "API Key imeondolewa.";
     }
-    showToast(key ? "🤖 Gemini API Key imehifadhiwa!" : "Gemini API Key imeondolewa.");
+    showToast(key ? "API Key imehifadhiwa!" : "API Key imeondolewa.");
   }
 
   function savePercentages() {
@@ -4822,7 +4850,7 @@ Swali la mtumiaji: ${userQuestion}`;
     const a = parseInt(document.getElementById("setAkiba").value, 10) || 0;
     const s = parseInt(document.getElementById("setSalio").value, 10) || 0;
     if (m + a + s !== 100) {
-      return showToast(`⚠️ Jumla ni ${m + a + s}%. Lazima iwe 100%!`);
+      return showToast(`⚠️ Jumla ya asilimia ni ${m + a + s}%. Lazima iwe 100%!`);
     }
     db.settings.mtaji = m;
     db.settings.akiba = a;
@@ -4830,196 +4858,225 @@ Swali la mtumiaji: ${userQuestion}`;
     saveDB();
     updateIncomeLivePreview();
     renderAll();
-    showToast("✅ Asilimia za mgawanyo zimehifadhiwa!");
+    showToast("⚖️ Asilimia za mgawanyo zimehifadhiwa!");
   }
 
-  function updateSyncIndicator(state, label) {
+  function updateSyncIndicator(state, text) {
     const dot = document.getElementById("syncDot");
-    const txt = document.getElementById("syncText");
-    const msg = document.getElementById("syncStatusMsg");
-    if (dot) dot.className = "sync-dot " + (state || "");
-    if (txt) txt.textContent = label;
-    if (msg) msg.textContent = "Hali: " + label + " (" + new Date().toLocaleTimeString() + ")";
+    const lbl = document.getElementById("syncText");
+    if (!dot || !lbl) return;
+    dot.className = "sync-dot " + (state || "");
+    lbl.textContent = text;
   }
 
   function mergeArrayById(localArr, cloudArr) {
     const map = new Map();
-    (Array.isArray(cloudArr) ? cloudArr : []).forEach(item => {
+    (Array.isArray(localArr) ? localArr : []).forEach(item => {
       if (item && item.id) map.set(String(item.id), item);
     });
-    (Array.isArray(localArr) ? localArr : []).forEach(item => {
-      if (!item || !item.id) return;
-      const key = String(item.id);
+    (Array.isArray(cloudArr) ? cloudArr : []).forEach(cItem => {
+      if (!cItem || !cItem.id) return;
+      const key = String(cItem.id);
       const existing = map.get(key);
       if (!existing) {
-        map.set(key, item);
+        map.set(key, cItem);
       } else {
-        const tLocal = Number(item.updatedAt || 0);
-        const tCloud = Number(existing.updatedAt || 0);
-        map.set(key, tLocal >= tCloud ? item : existing);
+        const lTime = Number(existing.updatedAt || 0);
+        const cTime = Number(cItem.updatedAt || 0);
+        if (cTime > lTime) map.set(key, cItem);
       }
     });
     return Array.from(map.values());
   }
 
-  function mergeCloudWithLocal(cloudData) {
+  function mergeReconciliations(localRecs, cloudRecs) {
+    const map = new Map();
+    (Array.isArray(localRecs) ? localRecs : []).forEach(r => {
+      if (r && r.date) map.set(String(r.date), r);
+    });
+    (Array.isArray(cloudRecs) ? cloudRecs : []).forEach(cr => {
+      if (!cr || !cr.date) return;
+      const key = String(cr.date);
+      const existing = map.get(key);
+      if (!existing || Number(cr.updatedAt || 0) > Number(existing.updatedAt || 0)) {
+        map.set(key, cr);
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  function mergeClosedReports(localReps, cloudReps) {
+    const map = new Map();
+    (Array.isArray(localReps) ? localReps : []).forEach(r => {
+      if (r && r.ym) map.set(String(r.ym), r);
+    });
+    (Array.isArray(cloudReps) ? cloudReps : []).forEach(cr => {
+      if (!cr || !cr.ym) return;
+      const key = String(cr.ym);
+      const existing = map.get(key);
+      if (!existing || Number(cr.updatedAt || 0) > Number(existing.updatedAt || 0)) {
+        map.set(key, cr);
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  function mergeCloudPayloadSmartly(cloudData) {
     if (!cloudData || typeof cloudData !== "object") return false;
     const cloudUpdated = Number(cloudData.updatedAt || 0);
     const localUpdated = Number(db.updatedAt || 0);
+    const hasMeaningfulCloud =
+      (Array.isArray(cloudData.transactions) && cloudData.transactions.length > 0) ||
+      (Array.isArray(cloudData.shoppingList) && cloudData.shoppingList.length > 0) ||
+      (Array.isArray(cloudData.reconciliations) && cloudData.reconciliations.length > 0) ||
+      (Array.isArray(cloudData.closedReports) && cloudData.closedReports.length > 0) ||
+      (Array.isArray(cloudData.debts) && cloudData.debts.length > 0) ||
+      (Array.isArray(cloudData.maintenanceLogs) && cloudData.maintenanceLogs.length > 0) ||
+      Boolean(cloudData.settings && cloudData.settings.customLogo) ||
+      Boolean(cloudData.settings && cloudData.settings.customPassword) ||
+      cloudUpdated > 0;
 
-    if (cloudData.transactions || cloudData.shoppingList || cloudData.settings) {
-      db.transactions = mergeArrayById(db.transactions, cloudData.transactions);
-      db.shoppingList = mergeArrayById(db.shoppingList, cloudData.shoppingList);
-      db.debts = mergeArrayById(db.debts, cloudData.debts);
-      db.maintenanceLogs = mergeArrayById(db.maintenanceLogs, cloudData.maintenanceLogs);
+    if (!hasMeaningfulCloud) return false;
 
-      if (cloudData.reconciliations) {
-        const recMap = new Map();
-        (cloudData.reconciliations || []).forEach(r => { if (r && r.date) recMap.set(r.date, r); });
-        (db.reconciliations || []).forEach(r => {
-          if (!r || !r.date) return;
-          const ex = recMap.get(r.date);
-          if (!ex || Number(r.updatedAt || 0) >= Number(ex.updatedAt || 0)) recMap.set(r.date, r);
-        });
-        db.reconciliations = Array.from(recMap.values());
+    db.transactions = mergeArrayById(db.transactions, cloudData.transactions);
+    db.shoppingList = mergeArrayById(db.shoppingList, cloudData.shoppingList);
+    db.debts = mergeArrayById(db.debts, cloudData.debts);
+    db.maintenanceLogs = mergeArrayById(db.maintenanceLogs, cloudData.maintenanceLogs);
+    db.reconciliations = mergeReconciliations(db.reconciliations, cloudData.reconciliations);
+    db.closedReports = mergeClosedReports(db.closedReports, cloudData.closedReports);
+
+    if (cloudData.settings && typeof cloudData.settings === "object") {
+      const keepUrl = db.settings.syncUrl;
+      const keepKey = db.settings.geminiApiKey;
+      const cSett = { ...cloudData.settings };
+      delete cSett.syncUrl;
+      delete cSett.geminiApiKey;
+
+      if (cloudUpdated >= localUpdated) {
+        db.settings = { ...db.settings, ...cSett };
+      } else {
+        db.settings = {
+          ...cSett,
+          ...db.settings,
+          customLogo: db.settings.customLogo || cSett.customLogo || "",
+          goalAmount: db.settings.goalAmount || cSett.goalAmount || DEFAULT_GOAL
+        };
       }
-
-      if (cloudData.closedReports) {
-        const repMap = new Map();
-        (cloudData.closedReports || []).forEach(r => { if (r && r.monthKey) repMap.set(r.monthKey, r); });
-        (db.closedReports || []).forEach(r => { if (r && r.monthKey) repMap.set(r.monthKey, r); });
-        db.closedReports = Array.from(repMap.values());
-      }
-
-      if (cloudData.settings) {
-        const keepUrl = db.settings.syncUrl;
-        const keepKey = db.settings.geminiApiKey;
-        const keepLogo = db.settings.customLogo;
-        if (cloudUpdated > localUpdated) {
-          db.settings = {
-            ...db.settings,
-            ...cloudData.settings,
-            syncUrl: keepUrl || cloudData.settings.syncUrl || "",
-            geminiApiKey: keepKey || cloudData.settings.geminiApiKey || "",
-            customLogo: cloudData.settings.customLogo || keepLogo || ""
-          };
-        } else {
-          db.settings = {
-            ...cloudData.settings,
-            ...db.settings,
-            syncUrl: keepUrl || cloudData.settings.syncUrl || "",
-            geminiApiKey: keepKey || cloudData.settings.geminiApiKey || "",
-            customLogo: keepLogo || cloudData.settings.customLogo || ""
-          };
-        }
-      }
-
-      db.updatedAt = Math.max(localUpdated, cloudUpdated, Date.now());
-      idbWriteRecord(db);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
-      return true;
+      db.settings.syncUrl = keepUrl || cloudData.settings.syncUrl || "";
+      db.settings.geminiApiKey = keepKey || cloudData.settings.geminiApiKey || "";
     }
-    return false;
+
+    if (cloudUpdated > localUpdated) {
+      db.updatedAt = cloudUpdated;
+    }
+
+    idbWriteRecord(db);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+    return true;
   }
 
-  async function pushToCloud(showSuccessToast = false) {
+  async function pushToCloud() {
     const url = db.settings.syncUrl;
     if (!url) return;
-    updateSyncIndicator("busy", "Inatuma...");
+    if (!navigator.onLine) {
+      db.pendingSync = true;
+      updateSyncIndicator("busy", "Offline — Itasawazisha");
+      return;
+    }
+    updateSyncIndicator("busy", "Inatuma Cloud...");
     try {
-      const payloadData = { ...db, settings: { ...db.settings, geminiApiKey: "" } };
+      const payload = {
+        ...db,
+        updatedAt: db.updatedAt || Date.now(),
+        settings: { ...db.settings, syncUrl: "", geminiApiKey: "" }
+      };
       await fetch(url, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "save", data: payloadData })
+        body: JSON.stringify(payload)
       });
       db.pendingSync = false;
       idbWriteRecord(db);
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
-      updateSyncIndicator("ok", "Cloud Synced");
-      if (showSuccessToast) showToast("☁️ Data zimetumwa na kusawazishwa!");
+      const nowTime = new Date().toLocaleTimeString();
+      updateSyncIndicator("ok", `Synced ${nowTime}`);
+      const msgEl = document.getElementById("syncStatusMsg");
+      if (msgEl) msgEl.textContent = `✅ Imesawazishwa na Cloud mnamo ${nowTime}.`;
     } catch (err) {
       db.pendingSync = true;
-      idbWriteRecord(db);
-      updateSyncIndicator("err", "Sync Error (Saved Local)");
+      updateSyncIndicator("err", "Sync Imekwama");
     }
   }
 
-  async function syncNow(showSuccessToast = false) {
+  async function pullFromCloud(silent = false) {
     const url = db.settings.syncUrl;
-    if (!url) {
-      if (showSuccessToast) showToast("Weka Google Apps Script URL kwanza kwenye Mipangilio.");
+    if (!url || !navigator.onLine) return;
+    if (!silent) updateSyncIndicator("busy", "Inavuta Cloud...");
+    try {
+      const sep = url.includes("?") ? "&" : "?";
+      const res = await fetch(`${url}${sep}t=${Date.now()}`, { method: "GET" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        const merged = mergeCloudPayloadSmartly(data);
+        if (merged) {
+          renderBrandLogos();
+          syncSettingsInputsFromDB();
+          renderAll();
+          if (document.getElementById("takwimu").classList.contains("active")) renderCharts();
+          if (document.getElementById("historia").classList.contains("active")) renderHistory();
+          if (document.getElementById("ripoti").classList.contains("active")) renderReports();
+        }
+        const nowTime = new Date().toLocaleTimeString();
+        updateSyncIndicator("ok", `Synced ${nowTime}`);
+        if (!silent) showToast("☁️ Data za Cloud zimesawazishwa (Smart Merge)!");
+      }
+    } catch (err) {
+      if (!silent) {
+        updateSyncIndicator("err", "Angalia URL ya Script");
+        showToast("⚠️ Imeshindwa kuvuta data Cloud. Hakikisha Web App imewekwa 'Anyone'.");
+      }
+    }
+  }
+
+  async function syncNow(showMsg = false) {
+    if (!db.settings.syncUrl) {
+      if (showMsg) showToast("Weka Google Apps Script URL kwanza kwenye Mipangilio.");
       return;
     }
     if (!navigator.onLine) {
-      updateSyncIndicator("busy", "Offline (Saved Local)");
-      if (showSuccessToast) showToast("Huna intaneti sasa — data zimehifadhiwa ndani ya kifaa.");
+      db.pendingSync = true;
+      updateSyncIndicator("busy", "Offline");
+      if (showMsg) showToast("📡 Huna intaneti sasa. Data zitapanda intaneti ikirudi.");
       return;
     }
-
-    updateSyncIndicator("busy", "Inasawazisha...");
-    try {
-      if (db.pendingSync) {
-        await pushToCloud(false);
-      }
-      const res = await fetch(url + (url.includes("?") ? "&" : "?") + "action=load&t=" + Date.now());
-      const text = await res.text();
-      let parsed = null;
-      try { parsed = JSON.parse(text); } catch (e) {}
-      const cloudPayload = (parsed && parsed.data) ? parsed.data : parsed;
-
-      if (cloudPayload && mergeCloudWithLocal(cloudPayload)) {
-        document.getElementById("setMtaji").value = db.settings.mtaji;
-        document.getElementById("setAkiba").value = db.settings.akiba;
-        document.getElementById("setSalio").value = db.settings.salio;
-        document.getElementById("setAutoLockMinutes").value = getAutoLockMinutes();
-        updateAutoLockStatusLabel();
-        if (document.getElementById("setBizLocation")) document.getElementById("setBizLocation").value = db.settings.bizLocation || "Ubungo Msewe, Dar es Salaam";
-        if (document.getElementById("setBizPhone")) document.getElementById("setBizPhone").value = db.settings.bizPhone || "0612147790";
-        renderBrandLogos();
-        renderAll();
-        if (document.getElementById("takwimu").classList.contains("active")) renderCharts();
-        if (document.getElementById("historia").classList.contains("active")) renderHistory();
-        if (document.getElementById("ripoti").classList.contains("active")) renderReports();
-      }
-
-      if (Number(cloudPayload?.updatedAt || 0) < Number(db.updatedAt || 0)) {
-        await pushToCloud(false);
-      }
-
-      updateSyncIndicator("ok", "Cloud Synced");
-      if (showSuccessToast) showToast("☁️ Usawazishaji umekamilika!");
-    } catch (err) {
-      updateSyncIndicator("err", "Sync Imeshindwa");
-      if (showSuccessToast) showToast("⚠️ Imeshindwa kuunganisha na Cloud. Angalia URL au ruhusa ya Web App.");
-    }
+    await pullFromCloud(true);
+    await pushToCloud();
+    if (showMsg) showToast("🔄 Usawazishaji wa Cloud umekamilika!");
   }
 
   window.addEventListener("online", () => {
     if (db.settings.syncUrl) {
-      showToast("🌐 Mtandao umerudi — inasawazisha data...");
+      showToast("🌐 Mtandao umerudi! Inasawazisha data...");
       syncNow(false);
     }
   });
 
-  window.addEventListener("offline", () => {
-    if (db.settings.syncUrl) {
-      updateSyncIndicator("busy", "Offline Mode");
-    }
-  });
-
-  // ====== BACKUP & RESET ======
+  // ====== BACKUP, RESTORE & RESET ======
   function downloadBackup() {
-    const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+    const safeBackup = {
+      ...db,
+      settings: { ...db.settings, geminiApiKey: "" }
+    };
+    const blob = new Blob([JSON.stringify(safeBackup, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = `Faustine_Stationery_Backup_${getTodayStr()}.json`;
-    document.body.appendChild(a);
     a.click();
-    document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    showToast("💾 Backup ya JSON imepakuliwa!");
   }
 
   function restoreBackup(e) {
@@ -5029,24 +5086,19 @@ Swali la mtumiaji: ${userQuestion}`;
     reader.onload = function(ev) {
       try {
         const parsed = JSON.parse(ev.target.result);
-        if (!parsed || typeof parsed !== "object" || (!Array.isArray(parsed.transactions) && !parsed.settings)) {
+        if (!parsed || !Array.isArray(parsed.transactions)) {
           return showToast("⚠️ Faili hili si backup halali ya mfumo.");
         }
+        const keepUrl = db.settings.syncUrl;
+        const keepKey = db.settings.geminiApiKey;
         hydrateDbObject(parsed);
+        db.settings.syncUrl = keepUrl || db.settings.syncUrl || "";
+        db.settings.geminiApiKey = keepKey || db.settings.geminiApiKey || "";
         db.updatedAt = Date.now();
         saveDB();
         renderBrandLogos();
+        syncSettingsInputsFromDB();
         renderAll();
-        document.getElementById("setMtaji").value = db.settings.mtaji;
-        document.getElementById("setAkiba").value = db.settings.akiba;
-        document.getElementById("setSalio").value = db.settings.salio;
-        document.getElementById("setAutoLockMinutes").value = getAutoLockMinutes();
-        updateAutoLockStatusLabel();
-        if (document.getElementById("setBizLocation")) document.getElementById("setBizLocation").value = db.settings.bizLocation || "Ubungo Msewe, Dar es Salaam";
-        if (document.getElementById("setBizPhone")) document.getElementById("setBizPhone").value = db.settings.bizPhone || "0612147790";
-        document.getElementById("setSyncUrl").value = db.settings.syncUrl || "";
-        document.getElementById("setGeminiKey").value = db.settings.geminiApiKey || "";
-        updateAiModeBadge();
         showToast("✅ Backup imerejeshwa kikamilifu!");
       } catch (err) {
         showToast("⚠️ Imeshindwa kusoma faili la backup.");
@@ -5057,18 +5109,22 @@ Swali la mtumiaji: ${userQuestion}`;
   }
 
   function resetAllData() {
-    if (!confirm("ONYO: Hii itafuta miamala yote, low stock, madeni, matengenezo, cash-up na ripoti. Una uhakika?")) return;
+    if (!confirm("⚠️ ONYO: Hii itafuta miamala yote, matumizi ya Salio, orodha ya manunuzi, madeni, matengenezo, Cash-Up na ripoti! Una uhakika?")) return;
     const keepUrl = db.settings.syncUrl;
     const keepKey = db.settings.geminiApiKey;
     const keepLogo = db.settings.customLogo;
+    const keepGoal = getGoalAmount();
+    const keepAutoLock = getAutoLockMinutes();
+    const keepCustomPass = db.settings.customPassword || "";
+    const keepBizLoc = db.settings.bizLocation || "Ubungo Msewe, Dar es Salaam";
+    const keepBizPh = db.settings.bizPhone || "0612147790";
+
     db = {
       settings: {
-        mtaji: 50, akiba: 36, salio: 14, goalAmount: DEFAULT_GOAL,
-        syncUrl: keepUrl, geminiApiKey: keepKey, customLogo: keepLogo,
-        bizLocation: db.settings.bizLocation || "Ubungo Msewe, Dar es Salaam",
-        bizPhone: db.settings.bizPhone || "0612147790",
-        autoLockMinutes: db.settings.autoLockMinutes || 0,
-        customPassword: db.settings.customPassword || ""
+        mtaji: 50, akiba: 36, salio: 14,
+        goalAmount: keepGoal, syncUrl: keepUrl, geminiApiKey: keepKey,
+        customLogo: keepLogo, bizLocation: keepBizLoc, bizPhone: keepBizPh,
+        autoLockMinutes: keepAutoLock, customPassword: keepCustomPass
       },
       transactions: [],
       closedReports: [],
@@ -5081,48 +5137,77 @@ Swali la mtumiaji: ${userQuestion}`;
       pendingSync: Boolean(keepUrl)
     };
     saveDB();
+    renderBrandLogos();
+    syncSettingsInputsFromDB();
     renderAll();
     showToast("🗑️ Data zote zimefutwa.");
+  }
+
+  function syncSettingsInputsFromDB() {
+    document.getElementById("setSyncUrl").value = db.settings.syncUrl || "";
+    document.getElementById("setMtaji").value = db.settings.mtaji ?? 50;
+    document.getElementById("setAkiba").value = db.settings.akiba ?? 36;
+    document.getElementById("setSalio").value = db.settings.salio ?? 14;
+    if (document.getElementById("customGoalInput")) {
+      document.getElementById("customGoalInput").value = getGoalAmount();
+    }
+    if (document.getElementById("setAutoLockMinutes")) {
+      document.getElementById("setAutoLockMinutes").value = getAutoLockMinutes();
+    }
+    if (document.getElementById("setBizLocation")) {
+      document.getElementById("setBizLocation").value = db.settings.bizLocation || "Ubungo Msewe, Dar es Salaam";
+    }
+    if (document.getElementById("setBizPhone")) {
+      document.getElementById("setBizPhone").value = db.settings.bizPhone || "0612147790";
+    }
+    updateAutoLockStatusLabel();
+
+    const gemInput = document.getElementById("setGeminiKey");
+    const gemStatus = document.getElementById("geminiKeyStatus");
+    if (gemInput) gemInput.value = db.settings.geminiApiKey || "";
+    if (gemStatus) {
+      gemStatus.textContent = db.settings.geminiApiKey
+        ? "API Key ipo tayari (Fallback chain inatumika)."
+        : "Hakuna API Key iliyohifadhiwa.";
+    }
   }
 
   function renderAll() {
     renderDashboard();
     renderExecutiveIntelligence();
-    updateShoppingBadge();
-    updateDebtBadgeCount();
-    updateMaintenanceMiniSummary();
+    updateAiModeBadge();
     detectSystemChangesAndRecord();
+    if (document.getElementById("historia").classList.contains("active")) renderHistory();
+    if (document.getElementById("ripoti").classList.contains("active")) renderReports();
   }
 
   function initApp() {
+    const today = getTodayStr();
     const now = new Date();
-    const todayStr = getTodayStr();
-    document.getElementById("todayBadge").textContent = `${getWeekdaySwahili(now)}, ${todayStr}`;
-    document.getElementById("incDate").value = todayStr;
-    document.getElementById("expDate").value = todayStr;
-    document.getElementById("recDate").value = todayStr;
+    document.getElementById("todayBadge").textContent = `📅 ${getWeekdaySwahili(now)}, ${today}`;
+    document.getElementById("incDate").value = today;
+    document.getElementById("expDate").value = today;
+    document.getElementById("recDate").value = today;
 
-    document.getElementById("setMtaji").value = db.settings.mtaji;
-    document.getElementById("setAkiba").value = db.settings.akiba;
-    document.getElementById("setSalio").value = db.settings.salio;
-    document.getElementById("setAutoLockMinutes").value = getAutoLockMinutes();
-    updateAutoLockStatusLabel();
-    if (document.getElementById("setBizLocation")) document.getElementById("setBizLocation").value = db.settings.bizLocation || "Ubungo Msewe, Dar es Salaam";
-    if (document.getElementById("setBizPhone")) document.getElementById("setBizPhone").value = db.settings.bizPhone || "0612147790";
-    document.getElementById("setSyncUrl").value = db.settings.syncUrl || "";
-    document.getElementById("setGeminiKey").value = db.settings.geminiApiKey || "";
-    const goalInp = document.getElementById("customGoalInput");
-    if (goalInp) goalInp.value = getGoalAmount();
-    updateAiModeBadge();
-    updateIncomeLivePreview();
     renderBrandLogos();
-
-    checkAutoMonthClose();
+    syncSettingsInputsFromDB();
+    updateIncomeLivePreview();
+    checkMonthEndAlert();
     renderAll();
 
     if (db.settings.syncUrl) {
-      updateSyncIndicator(db.pendingSync ? "busy" : "ok", db.pendingSync ? "Inasawazisha..." : "Cloud Ready");
-      syncNow(false);
+      if (navigator.onLine) {
+        syncNow(false);
+      } else {
+        updateSyncIndicator("busy", "Offline Mode");
+      }
+      if (!window._syncInterval) {
+        window._syncInterval = setInterval(() => {
+          if (navigator.onLine && db.settings.syncUrl) {
+            pullFromCloud(true);
+          }
+        }, 120000);
+      }
     } else {
       updateSyncIndicator("", "IndexedDB / Local");
     }
@@ -5130,10 +5215,9 @@ Swali la mtumiaji: ${userQuestion}`;
 
   (async function bootSequence() {
     loadDB();
-    renderBrandLogos();
-    registerOfflineServiceWorker();
     await loadDBFromLargeStorage();
     renderBrandLogos();
+    registerOfflineServiceWorker();
 
     if (sessionStorage.getItem(SESSION_KEY) === "1") {
       document.getElementById("loginGate").style.display = "none";

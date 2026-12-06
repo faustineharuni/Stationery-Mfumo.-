@@ -1174,14 +1174,25 @@
     location: "Ubungo Msewe, Dar es Salaam, Tanzania"
   };
 
-  /* Modeli za haraka na za kuaminika za Gemini kwa majibu ya papo hapo */
+  /* Mfululizo kuanzia Gemini 4 Pro zote hadi Gemini 2 / 1.5 kwa majibu ya haraka */
   const GEMINI_MODEL_CASCADE = [
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
-    "gemini-2.0-flash",
-    "gemini-3-flash-preview",
+    "gemini-4-pro",
+    "gemini-4-pro-preview",
+    "gemini-4-pro-001",
+    "gemini-4-pro-latest",
+    "gemini-4-flash",
+    "gemini-4-flash-preview",
+    "gemini-4-flash-lite",
+    "gemini-3.1-pro-preview",
     "gemini-3-pro-preview",
-    "gemini-2.5-flash-lite"
+    "gemini-3-flash-preview",
+    "gemini-2.5-pro",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-1.5-pro",
+    "gemini-1.5-flash"
   ];
 
   const BRAND_SVG = `
@@ -3172,7 +3183,6 @@
     if (drawer.classList.contains("open")) { updateAiModeBadge(); setTimeout(() => document.getElementById("aiInput").focus(), 80); }
   }
 
-  /* Safisha alama zote za markdown/mareli (**, ###, *, #) na ugeuze headings kuwa safi */
   function formatCleanAiText(str) {
     return String(str || "")
       .replace(/\*\*(.*?)\*\*/g, "$1")
@@ -3331,7 +3341,7 @@
     return `Nimeshindwa kuunganisha moja kwa moja na Gemini Web Search sasa hivi.${errNote}\n\nMuhtasari wa haraka wa mfumo wako (${snap.today}): Mtaji ${fmtTZS(snap.totals.mtajiRem)} | Akiba ${fmtTZS(snap.totals.akibaIn)} | Salio ${fmtTZS(snap.totals.salioRem)} | Wi-Fi ${fmtTZS(snap.totals.wifiIn)} | Miamala ${snap.transactions.length}.`;
   }
 
-  async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 18000) {
+  async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 12000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -3375,18 +3385,17 @@
   async function runGeminiCascadeFast(promptText, apiKey) {
     let lastError = "";
     for (const modelId of GEMINI_MODEL_CASCADE) {
-      const withSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, true, 18000);
+      const withSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, true, 12000);
       if (withSearch && withSearch.ok && withSearch.text) return withSearch;
       if (withSearch?.error) lastError = withSearch.error;
 
-      const withoutSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, false, 15000);
+      const withoutSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, false, 10000);
       if (withoutSearch && withoutSearch.ok && withoutSearch.text) return withoutSearch;
       if (withoutSearch?.error) lastError = withoutSearch.error;
     }
     return { ok: false, error: lastError };
   }
 
-  /* Uteuzi mahiri wa aina ya grafu bora zaidi kwa data iliyotolewa */
   function pickOptimalAiChartType(q, isBreakdown, isTimeSeries) {
     if (q.includes("doughnut") || q.includes("pie") || q.includes("duara")) return "doughnut";
     if (q.includes("line") || q.includes("mstari") || q.includes("ukuaji") || q.includes("mwenendo")) return "line";

@@ -52,20 +52,15 @@
     z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;
   }
   .login-box {
-    background: #ffffff; width: 100%; max-width: 400px; padding: 26px 22px; border-radius: 20px;
+    background: #ffffff; width: 100%; max-width: 400px; padding: 28px 24px; border-radius: 20px;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); text-align: center;
   }
-  .login-box h2 { font-size: 1.15rem; font-weight: 800; color: var(--primary-dark); letter-spacing: -0.3px; margin-top: 4px; }
-  .login-tagline {
-    font-size: 0.79rem; font-weight: 600; color: var(--muted);
-    margin-top: 5px; line-height: 1.45;
+  .login-box h2 { font-size: 1.15rem; font-weight: 800; color: var(--primary-dark); letter-spacing: -0.3px; margin-top: 6px; }
+  .login-single-sub {
+    font-size: 0.84rem; font-weight: 600; color: var(--muted);
+    margin-top: 6px; line-height: 1.4;
   }
-  .login-pill-sub {
-    display: inline-block; margin-top: 7px; font-size: 0.7rem; font-weight: 800;
-    color: var(--primary); background: #eff6ff; border: 1px solid #bfdbfe;
-    padding: 3px 10px; border-radius: 999px; letter-spacing: 0.3px;
-  }
-  .pass-wrapper { position: relative; margin: 14px 0 12px; }
+  .pass-wrapper { position: relative; margin: 16px 0 12px; }
   .login-input {
     width: 100%; padding: 13px 88px 13px 14px; border: 2px solid var(--border); border-radius: 12px;
     font-size: 1rem; text-align: center; letter-spacing: 0.5px; margin-bottom: 0; outline: none;
@@ -357,6 +352,11 @@
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
   }
   .ai-msg-text { white-space: pre-line; }
+  .ai-clean-heading {
+    font-size: 0.88rem; font-weight: 800; color: var(--primary-dark);
+    margin: 8px 0 4px; padding-bottom: 3px; border-bottom: 1px solid #e2e8f0;
+  }
+  .ai-clean-heading:first-child { margin-top: 0; }
   .ai-msg.user {
     background: var(--primary); color: #fff; align-self: flex-end; max-width: 86%; font-weight: 600; white-space: pre-line;
   }
@@ -417,8 +417,7 @@
   <div class="login-box">
     <div class="login-logo-wrap" id="loginLogoContainer"></div>
     <h2>FAUSTINE STATIONERY SERVICES</h2>
-    <p class="login-tagline">Mfumo Mahiri wa Mapato, Mifuko 3, Cash-Up &amp; Uchambuzi wa Biashara</p>
-    <span class="login-pill-sub">✨ STATIONERY SERVICE . NET • UBUNGO MSEWE</span>
+    <p class="login-single-sub">Ingiza neno la siri kuingia kwenye mfumo</p>
     <form onsubmit="unlockApp(event)">
       <div class="pass-wrapper">
         <input type="password" id="loginPassword" class="login-input" placeholder="Nenosiri..." autocapitalize="off" autocorrect="off" spellcheck="false" required autofocus>
@@ -911,13 +910,13 @@
 
   <div id="aiMessages" class="ai-messages">
     <div class="ai-msg bot">
-      <div class="ai-msg-text">Habari Faustine! Ninachunguza data zote za mfumo pamoja na kutafuta mtandaoni (google_search) kwa muda mpana na wigo mpana wa modeli za Gemini (4 Pro, 3 &amp; 2.5) kukupa jibu sahihi na la kina. Uliza swali lolote!</div>
+      <div class="ai-msg-text">Habari Faustine! Ninachunguza data zote za mfumo pamoja na kutafuta mtandaoni kukupa majibu sahihi, majedwali na grafu bora zaidi. Uliza swali lolote!</div>
     </div>
   </div>
 
   <div class="ai-chips">
     <button type="button" class="ai-chip" onclick="askAiPreset('Chora bar graph ya mauzo ya Stationery vs Wi-Fi kwa siku 7 zilizopita na tafsiri fupi')">📊 Graph: Stat vs Wi-Fi</button>
-    <button type="button" class="ai-chip" onclick="askAiPreset('Nitengenezee table ya mifuko 3 na Wi-Fi pamoja na interpretation fupi')">📋 Table: Mifuko 3</button>
+    <button type="button" class="ai-chip" onclick="askAiPreset('Nitengenezee graph ya mifuko 3 na Wi-Fi pamoja na interpretation fupi')">🍩 Grafu: Mifuko 3</button>
     <button type="button" class="ai-chip" onclick="askAiPreset('Chora line graph ya ukuaji wa mwezi huu na tafsiri ya haraka')">📈 Line Graph: Ukuaji</button>
     <button type="button" class="ai-chip" onclick="askAiPreset('Table ya bidhaa zilizo Low Stock na tafsiri fupi')">📦 Table: Low Stock</button>
   </div>
@@ -1175,19 +1174,13 @@
     location: "Ubungo Msewe, Dar es Salaam, Tanzania"
   };
 
-  /* Wigo mpana wa modeli kuanzia Gemini 4 Pro & jamii yake, Gemini 3 & jamii yake, hadi Gemini 2.5 */
+  /* Modeli za haraka na za kuaminika za Gemini kwa majibu ya papo hapo */
   const GEMINI_MODEL_CASCADE = [
-    "gemini-4-pro",
-    "gemini-4-pro-preview",
-    "gemini-4.0-pro",
-    "gemini-4-flash",
-    "gemini-4-flash-lite",
-    "gemini-3-pro-preview",
-    "gemini-3-flash-preview",
-    "gemini-3.0-flash",
-    "gemini-3-flash-lite",
-    "gemini-2.5-pro",
     "gemini-2.5-flash",
+    "gemini-2.5-pro",
+    "gemini-2.0-flash",
+    "gemini-3-flash-preview",
+    "gemini-3-pro-preview",
     "gemini-2.5-flash-lite"
   ];
 
@@ -1250,7 +1243,7 @@
     if (!("serviceWorker" in navigator)) return;
     if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") return;
     const swCode = `
-      const CACHE_NAME = 'faustine-stationery-app-v9';
+      const CACHE_NAME = 'faustine-stationery-app-v10';
       self.addEventListener('install', (e) => {
         self.skipWaiting();
         e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([self.location.href]).catch(() => {})));
@@ -1313,7 +1306,7 @@
     const emblemHtml = customLogo ? `<img src="${customLogo}" alt="Logo" class="custom-logo-img">` : BRAND_SVG;
     const loginCont = document.getElementById("loginLogoContainer");
     if (loginCont) {
-      loginCont.innerHTML = `${emblemHtml}<div style="font-size:0.7rem;font-weight:800;color:#0284c7;letter-spacing:0.6px;margin-top:4px;">STATIONERY SERVICES</div>`;
+      loginCont.innerHTML = `${emblemHtml}<div style="font-size:0.72rem;font-weight:800;color:#0284c7;letter-spacing:0.6px;margin-top:4px;">STATIONERY SERVICE . NET</div>`;
     }
     const headerCont = document.getElementById("headerLogoContainer");
     if (headerCont) headerCont.innerHTML = emblemHtml;
@@ -1575,6 +1568,7 @@
   let activeCategorySelection = "Stationery";
   let activeDebtTab = "receivable";
   let isSyncInProgress = false;
+  let persistDebounceTimer = null;
 
   function markRecordDeleted(id) {
     if (id === undefined || id === null || String(id).trim() === "") return;
@@ -1695,12 +1689,19 @@
     }
   }
 
+  function scheduleLocalPersist() {
+    clearTimeout(persistDebounceTimer);
+    persistDebounceTimer = setTimeout(() => {
+      idbWriteRecord(db);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+    }, 120);
+  }
+
   function saveDB(skipSync = false) {
     applyTombstoneFilters();
     db.updatedAt = Date.now();
     if (!skipSync && db.settings.syncUrl) db.pendingSync = true;
-    idbWriteRecord(db);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+    scheduleLocalPersist();
 
     if (!skipSync && db.settings.syncUrl) {
       if (navigator.onLine) pushToCloud();
@@ -2319,7 +2320,7 @@
     printWin.document.write(`
       <!DOCTYPE html><html lang="sw"><head><meta charset="UTF-8"><title>Orodha ya Restock</title>
       <style>body{font-family:Arial,sans-serif;padding:28px;color:#111;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #333;padding:9px 10px;}th{background:#f0f4f8;text-align:left;}</style></head>
-      <body><h2>FAUSTINE STATIONERY SERVICE — ORODHA YA RESTOCK (${getTodayStr()})</h2>
+      <body><h2>FAUSTINE STATIONERY SERVICES — ORODHA YA RESTOCK (${getTodayStr()})</h2>
       <table><thead><tr><th>#</th><th>Bidhaa</th><th>Stock / Min</th><th>Imepata</th><th>Bei (TZS)</th></tr></thead><tbody>${rowsHtml}</tbody></table>
       <script>window.onload=function(){window.print();};<\/script></body></html>
     `);
@@ -3151,7 +3152,7 @@
     showToast("🗑️ Data zote zimefutwa.");
   }
 
-  /* ================== AI ENGINE (ALL SYSTEM DATA + WEB SEARCH + EXTENDED TIMEOUT) ================== */
+  /* ================== AI ENGINE (CLEAN HEADINGS + INTELLIGENT GRAPH ENGINE) ================== */
   function updateAiModeBadge() {
     const badge = document.getElementById("aiModeBadge");
     if (!badge) return;
@@ -3159,7 +3160,7 @@
     if (!navigator.onLine) {
       badge.textContent = "Offline • Expert Guidance";
     } else if (hasKey) {
-      badge.textContent = "Online • Gemini 4/3/2.5 + Web Search";
+      badge.textContent = "Online • Gemini + Web Search";
     } else {
       badge.textContent = "Weka API Key • Mipangilio";
     }
@@ -3171,19 +3172,57 @@
     if (drawer.classList.contains("open")) { updateAiModeBadge(); setTimeout(() => document.getElementById("aiInput").focus(), 80); }
   }
 
-  function stripStarsForAi(str) { return String(str || "").replace(/\*+/g, "").trim(); }
+  /* Safisha alama zote za markdown/mareli (**, ###, *, #) na ugeuze headings kuwa safi */
+  function formatCleanAiText(str) {
+    return String(str || "")
+      .replace(/\*\*(.*?)\*\*/g, "$1")
+      .replace(/__(.*?)__/g, "$1")
+      .replace(/^\s{0,3}#{1,6}\s+(.*)$/gm, (_, h) => `\n[[H:${h.replace(/[*_`~#]/g, "").trim()}]]`)
+      .replace(/^\s*\*\s+/gm, "• ")
+      .replace(/\*+/g, "")
+      .replace(/#+/g, "")
+      .trim();
+  }
+
+  function renderCleanAiTextNodes(container, rawText) {
+    const cleaned = formatCleanAiText(rawText);
+    const lines = cleaned.split("\n");
+    let buffer = [];
+
+    const flushBuffer = () => {
+      const txt = buffer.join("\n").trim();
+      if (txt) {
+        const p = document.createElement("div");
+        p.className = "ai-msg-text";
+        p.textContent = txt;
+        container.appendChild(p);
+      }
+      buffer = [];
+    };
+
+    lines.forEach(line => {
+      const trimmed = line.trim();
+      if (trimmed.startsWith("[[H:") && trimmed.endsWith("]]")) {
+        flushBuffer();
+        const h = document.createElement("div");
+        h.className = "ai-clean-heading";
+        h.textContent = trimmed.slice(4, -2).trim();
+        container.appendChild(h);
+      } else {
+        buffer.push(line);
+      }
+    });
+    flushBuffer();
+  }
 
   function appendAiMessage(text, sender = "bot", visualSpec = null) {
     const box = document.getElementById("aiMessages");
     const div = document.createElement("div");
     div.className = "ai-msg " + sender;
     if (sender === "bot") {
-      const textDiv = document.createElement("div");
-      textDiv.className = "ai-msg-text";
-      textDiv.textContent = stripStarsForAi(text);
-      div.appendChild(textDiv);
+      renderCleanAiTextNodes(div, text);
       if (visualSpec) renderAiVisualBlock(div, visualSpec);
-      aiChatHistory.push({ role: "assistant", content: stripStarsForAi(text) });
+      aiChatHistory.push({ role: "assistant", content: formatCleanAiText(text).replace(/\[\[H:(.*?)\]\]/g, "$1") });
     } else {
       div.textContent = text;
       aiChatHistory.push({ role: "user", content: text });
@@ -3196,7 +3235,7 @@
 
   function wantsVisualOutput(qText) {
     const q = String(qText || "").toLowerCase();
-    return /\b(graph|grafu|chora|chart|table|jedwali|bar|line|pie|doughnut)\b/.test(q);
+    return /\b(graph|grafu|chora|chart|table|jedwali|bar|line|pie|doughnut|linganisha|mgawanyo)\b/.test(q);
   }
 
   function buildFullSystemContextSnapshot() {
@@ -3237,7 +3276,7 @@
         salioRem: t.salioRem,
         wifiIn: t.wifiIn
       },
-      transactions: allTx.map(tx => ({
+      transactions: allTx.slice(0, 120).map(tx => ({
         id: tx.id,
         date: tx.date,
         type: tx.type,
@@ -3271,7 +3310,7 @@
   function buildExpertNonWebGuidance(questionText, snap, lastApiError = "") {
     const q = String(questionText || "").toLowerCase();
     const errNote = lastApiError
-      ? `\n[Sababu ya API/Mtandao: ${lastApiError} — kama unatumia VPN jaribu kuizima au hakiki API Key kwenye Mipangilio]`
+      ? `\n[Sababu ya API/Mtandao: ${lastApiError} — hakiki Gemini API Key kwenye Mipangilio]`
       : "";
 
     if (q.includes("boss") || q.includes("mmiliki") || q.includes("nani") || q.includes("owner") || q.includes("ceo") || q.includes("founder")) {
@@ -3292,7 +3331,7 @@
     return `Nimeshindwa kuunganisha moja kwa moja na Gemini Web Search sasa hivi.${errNote}\n\nMuhtasari wa haraka wa mfumo wako (${snap.today}): Mtaji ${fmtTZS(snap.totals.mtajiRem)} | Akiba ${fmtTZS(snap.totals.akibaIn)} | Salio ${fmtTZS(snap.totals.salioRem)} | Wi-Fi ${fmtTZS(snap.totals.wifiIn)} | Miamala ${snap.transactions.length}.`;
   }
 
-  async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 45000) {
+  async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 18000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -3314,7 +3353,7 @@
       const rawJson = await res.json().catch(() => null);
       if (!res.ok) {
         const apiErrMsg = rawJson?.error?.message || `HTTP ${res.status}`;
-        return { ok: false, modelId, error: `${modelId} (${useWebSearch ? "Web" : "NoWeb"}): ${apiErrMsg}` };
+        return { ok: false, modelId, error: `${modelId}: ${apiErrMsg}` };
       }
       const cand = rawJson?.candidates?.[0];
       const text = cand?.content?.parts?.map(part => part.text || "").join("").trim();
@@ -3328,7 +3367,7 @@
       return { ok: true, modelId, text, sources };
     } catch (e) {
       clearTimeout(timer);
-      const msg = e?.name === "AbortError" ? `Timeout (${Math.round(timeoutMs / 1000)}s — mtandao umechelewa)` : (e?.message || "Network error");
+      const msg = e?.name === "AbortError" ? `Timeout (${Math.round(timeoutMs / 1000)}s)` : (e?.message || "Network error");
       return { ok: false, modelId, error: `${modelId}: ${msg}` };
     }
   }
@@ -3336,15 +3375,25 @@
   async function runGeminiCascadeFast(promptText, apiKey) {
     let lastError = "";
     for (const modelId of GEMINI_MODEL_CASCADE) {
-      const withSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, true, 45000);
+      const withSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, true, 18000);
       if (withSearch && withSearch.ok && withSearch.text) return withSearch;
       if (withSearch?.error) lastError = withSearch.error;
 
-      const withoutSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, false, 35000);
+      const withoutSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, false, 15000);
       if (withoutSearch && withoutSearch.ok && withoutSearch.text) return withoutSearch;
       if (withoutSearch?.error) lastError = withoutSearch.error;
     }
     return { ok: false, error: lastError };
+  }
+
+  /* Uteuzi mahiri wa aina ya grafu bora zaidi kwa data iliyotolewa */
+  function pickOptimalAiChartType(q, isBreakdown, isTimeSeries) {
+    if (q.includes("doughnut") || q.includes("pie") || q.includes("duara")) return "doughnut";
+    if (q.includes("line") || q.includes("mstari") || q.includes("ukuaji") || q.includes("mwenendo")) return "line";
+    if (q.includes("bar") || q.includes("nguzo")) return "bar";
+    if (isBreakdown) return "doughnut";
+    if (isTimeSeries) return "line";
+    return "bar";
   }
 
   function buildPromptDrivenVisualSpec(rawQuestion) {
@@ -3353,7 +3402,6 @@
     const p = computeGoalProjection();
     const cd = getChartAnalyticsData(q.includes("mwezi") ? "month" : "week");
     const asksTableOnly = (q.includes("table") || q.includes("jedwali")) && !q.includes("graph") && !q.includes("grafu");
-    const chartType = q.includes("line") || q.includes("mstari") || q.includes("ukuaji") ? "line" : "bar";
 
     if (q.includes("low stock") || q.includes("stock")) {
       const items = db.shoppingList || [];
@@ -3368,7 +3416,8 @@
       };
     }
 
-    if (q.includes("mifuko") || q.includes("mtaji") || q.includes("akiba") || q.includes("salio")) {
+    if (q.includes("mifuko") || q.includes("mtaji") || q.includes("akiba") || q.includes("salio") || q.includes("mgawanyo")) {
+      const cType = pickOptimalAiChartType(q, true, false);
       return {
         mode: asksTableOnly ? "table" : "graph",
         title: "Mizania ya Mifuko 3 & Wi-Fi (.NET)",
@@ -3382,14 +3431,17 @@
           ]
         },
         chart: {
-          type: chartType,
+          type: cType,
           title: "Mgawanyo wa Mifuko & Wi-Fi (.NET)",
           labels: ["Mtaji", "Akiba", "Salio", "Wi-Fi .NET"],
           datasets: [{ label: "Kiasi (TZS)", data: [Math.max(0, t.mtajiRem), Math.max(0, t.akibaIn), Math.max(0, t.salioRem), Math.max(0, t.wifiIn)] }]
         },
-        interpretation: `Akiba imefikia ${fmtTZS(t.akibaIn)} kati ya ${fmtTZS(p.goal)} (${p.fullDateCombo}).`
+        interpretation: `Grafu ya ${cType === "doughnut" ? "duara (Doughnut)" : cType} imechaguliwa kuonyesha uwiano wa mifuko 3 na Wi-Fi. Akiba imefikia ${fmtTZS(t.akibaIn)} kati ya ${fmtTZS(p.goal)} (${p.fullDateCombo}).`
       };
     }
+
+    const isTimeTrend = q.includes("ukuaji") || q.includes("mwenendo") || q.includes("mwezi") || q.includes("wiki");
+    const cType = pickOptimalAiChartType(q, false, isTimeTrend);
 
     return {
       mode: asksTableOnly ? "table" : "graph",
@@ -3399,7 +3451,7 @@
         rows: cd.labels.slice(-7).map((lbl, i) => [lbl, fmtTZS(cd.statSeries[i] || 0), fmtTZS(cd.wifiSeries[i] || 0)])
       },
       chart: {
-        type: chartType,
+        type: cType,
         title: "Stationery vs Wi-Fi (.NET)",
         labels: cd.labels,
         datasets: [
@@ -3415,14 +3467,14 @@
     if (!containerEl || !spec) return;
     const block = document.createElement("div");
     block.className = "ai-visual-card";
-    block.innerHTML = `<div class="ai-visual-title"><span>${stripStarsForAi(spec.title || "Takwimu")}</span></div>`;
+    block.innerHTML = `<div class="ai-visual-title"><span>${formatCleanAiText(spec.title || "Takwimu")}</span></div>`;
 
     if ((spec.mode === "table" || spec.mode === "both") && spec.table) {
       const scrollWrap = document.createElement("div");
       scrollWrap.className = "ai-table-scroll";
       const tbl = document.createElement("table");
       tbl.className = "ai-styled-table";
-      tbl.innerHTML = `<thead><tr>${spec.table.headers.map(h => `<th>${stripStarsForAi(h)}</th>`).join("")}</tr></thead><tbody>${spec.table.rows.map(r => `<tr>${r.map(c => `<td>${stripStarsForAi(c)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      tbl.innerHTML = `<thead><tr>${spec.table.headers.map(h => `<th>${formatCleanAiText(h)}</th>`).join("")}</tr></thead><tbody>${spec.table.rows.map(r => `<tr>${r.map(c => `<td>${formatCleanAiText(c)}</td>`).join("")}</tr>`).join("")}</tbody>`;
       scrollWrap.appendChild(tbl);
       block.appendChild(scrollWrap);
     }
@@ -3434,8 +3486,10 @@
       frame.appendChild(canvas);
       block.appendChild(frame);
       const palette = [
-        { border: "#1d4ed8", bg: "rgba(29, 78, 216, 0.72)", lineBg: "rgba(29, 78, 216, 0.14)" },
-        { border: "#ec4899", bg: "rgba(236, 72, 153, 0.72)", lineBg: "rgba(236, 72, 153, 0.14)" }
+        { border: "#1d4ed8", bg: "rgba(29, 78, 216, 0.78)", lineBg: "rgba(29, 78, 216, 0.14)" },
+        { border: "#ec4899", bg: "rgba(236, 72, 153, 0.78)", lineBg: "rgba(236, 72, 153, 0.14)" },
+        { border: "#059669", bg: "rgba(5, 150, 105, 0.78)", lineBg: "rgba(5, 150, 105, 0.14)" },
+        { border: "#d97706", bg: "rgba(217, 119, 6, 0.78)", lineBg: "rgba(217, 119, 6, 0.14)" }
       ];
       const cType = ["bar", "line", "doughnut"].includes(spec.chart.type) ? spec.chart.type : "bar";
       const chartInst = new Chart(canvas.getContext("2d"), {
@@ -3444,7 +3498,16 @@
           labels: spec.chart.labels,
           datasets: spec.chart.datasets.map((ds, idx) => {
             const pal = palette[idx % palette.length];
-            return { label: ds.label, data: ds.data, borderColor: pal.border, backgroundColor: cType === "line" ? pal.lineBg : pal.bg, borderWidth: 2, tension: 0.35, fill: cType === "line" };
+            const sliceColors = palette.map(p => p.bg);
+            return {
+              label: ds.label,
+              data: ds.data,
+              borderColor: cType === "doughnut" ? "#ffffff" : pal.border,
+              backgroundColor: cType === "doughnut" ? sliceColors : (cType === "line" ? pal.lineBg : pal.bg),
+              borderWidth: 2,
+              tension: 0.35,
+              fill: cType === "line"
+            };
           })
         },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } }, scales: cType === "doughnut" ? {} : { y: { beginAtZero: true } } }
@@ -3455,7 +3518,7 @@
     if (spec.interpretation) {
       const interpDiv = document.createElement("div");
       interpDiv.className = "ai-interp-box";
-      interpDiv.innerHTML = `<strong>Interpretation:</strong> ${stripStarsForAi(spec.interpretation)}`;
+      interpDiv.innerHTML = `<strong>Interpretation:</strong> ${formatCleanAiText(spec.interpretation)}`;
       block.appendChild(interpDiv);
     }
 
@@ -3468,7 +3531,7 @@
     const visualSpec = wantsVisualOutput(questionText) ? buildPromptDrivenVisualSpec(questionText) : null;
     const key = (db.settings && db.settings.geminiApiKey) ? db.settings.geminiApiKey.trim() : "";
 
-    const loadingBubble = appendAiMessage("Ninachunguza data zote za mfumo na kutafuta mtandaoni (muda mrefu umewashwa)...", "bot");
+    const loadingBubble = appendAiMessage("Ninachunguza data zote za mfumo na kutafuta mtandaoni...", "bot");
     let lastApiError = "";
 
     if (navigator.onLine && key) {
@@ -3476,9 +3539,9 @@
       const expertWebPrompt = [
         "Wewe ni mshauri mkuu wa biashara, fedha, na mchambuzi wa data wa mfumo wa FAUSTINE STATIONERY SERVICES & STATIONERY SERVICE . NET.",
         "JUKUMU LAKO:",
-        "1. Chunguza kwa kina DATA ZOTE ZA MFUMO zilizopo hapa chini (mmiliki/boss, mifuko 3, Wi-Fi, miamala yote, stock/low stock, madeni, cash-up, matengenezo, na ripoti za miezi) pamoja na mwendelezo wa mazungumzo ya karibuni.",
+        "1. Chunguza kwa kina DATA ZOTE ZA MFUMO zilizopo hapa chini pamoja na mwendelezo wa mazungumzo.",
         "2. Tumia utafutaji wa mtandao (google_search) kupata taarifa halisi za sasa na mbinu za kitaalamu zinazofaa muktadha wa Tanzania / Dar es Salaam.",
-        "3. Unganisha data halisi za mfumo na maarifa ya mtandao kutoa jibu sahihi, la kitaalamu, na linalojibu swali la mtumiaji moja kwa moja.",
+        "3. Usitumie alama za markdown kama ** au ### au * kwenye jibu lako; andika maandishi safi na vichwa vifupi vilivyo wazi.",
         recentTurns ? "MAZUNGUMZO YA KARIBUNI:\n" + recentTurns : "",
         "DATA KAMILI ZA MFUMO (JSON):\n" + JSON.stringify(snap),
         "SWALI LA MTUMIAJI: " + questionText
@@ -3576,7 +3639,9 @@
     checkMonthEndAlert();
     renderExecutiveIntelligence();
     updateAiModeBadge();
-    renderHistory();
+    if (document.getElementById("historia")?.classList.contains("active")) {
+      renderHistory();
+    }
   }
 
   function initApp() {

@@ -900,7 +900,7 @@
 
   <div id="aiMessages" class="ai-messages">
     <div class="ai-msg bot">
-      <div class="ai-msg-text">Habari Faustine! Nimepangwa kutafuta mtandaoni (google_search) na kuchambua mawazo ya kitaalamu ili kukupa majibu yaliyo sahihi na ya kina. Uliza swali lolote!</div>
+      <div class="ai-msg-text">Habari Faustine! Ninachunguza data zote za mfumo pamoja na kutafuta mtandaoni (google_search) kukupa jibu sahihi na la kina. Uliza swali lolote!</div>
     </div>
   </div>
 
@@ -3129,7 +3129,7 @@
     showToast("🗑️ Data zote zimefutwa.");
   }
 
-  /* ================== AI ENGINE (WEB SEARCH + EXPERT REASONING) ================== */
+  /* ================== AI ENGINE (ALL SYSTEM DATA + WEB SEARCH + DIAGNOSTICS) ================== */
   function updateAiModeBadge() {
     const badge = document.getElementById("aiModeBadge");
     if (!badge) return;
@@ -3177,18 +3177,28 @@
   function buildFullSystemContextSnapshot() {
     const t = calculateTotals();
     const p = computeGoalProjection();
-    const unpaidDebts = (db.debts || []).filter(d => !d.paid);
-    const lowStockItems = (db.shoppingList || []).filter(i => isLowStockItem(i));
-    const recentTx = [...(db.transactions || [])]
-      .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
-      .slice(0, 20)
-      .map(tx => `${tx.date} [${tx.type}/${tx.category || "-"}]: ${tx.amount} TZS — ${tx.item || tx.note || ""}`);
+    const allTx = [...(db.transactions || [])].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    const allDebts = db.debts || [];
+    const allStock = db.shoppingList || [];
+    const allMaint = db.maintenanceLogs || [];
+    const allRecs = db.reconciliations || [];
+    const allClosed = db.closedReports || [];
 
     return {
       today: getTodayStr(),
-      owner: REGISTERED_SYSTEM_OWNER,
-      business: "FAUSTINE STATIONERY SERVICES & STATIONERY SERVICE . NET",
-      location: db.settings.bizLocation || "Ubungo Msewe, Dar es Salaam",
+      bossAndOwner: {
+        fullName: REGISTERED_SYSTEM_OWNER,
+        shortName: FOUNDER_PROFILE.shortName,
+        role: FOUNDER_PROFILE.role,
+        education: FOUNDER_PROFILE.education,
+        location: db.settings.bizLocation || FOUNDER_PROFILE.location,
+        phone: db.settings.bizPhone || "0612147790"
+      },
+      percentages: {
+        mtaji: db.settings.mtaji,
+        akiba: db.settings.akiba,
+        salio: db.settings.salio
+      },
       totals: {
         statTotal: t.statTotal,
         mtajiIn: t.mtajiIn,
@@ -3202,44 +3212,69 @@
         salioRem: t.salioRem,
         wifiIn: t.wifiIn
       },
-      counts: {
-        transactions: (db.transactions || []).length,
-        shoppingItems: (db.shoppingList || []).length,
-        lowStockCount: lowStockItems.length,
-        unpaidDebtsCount: unpaidDebts.length,
-        maintenanceLogsCount: (db.maintenanceLogs || []).length,
-        reconciliationsCount: (db.reconciliations || []).length,
-        closedReportsCount: (db.closedReports || []).length
-      },
-      lowStockList: lowStockItems.slice(0, 10).map(i => `${i.name} (stock:${i.stock ?? 0}, min:${i.minStock ?? 2})`),
-      unpaidDebtsList: unpaidDebts.slice(0, 10).map(d => `${d.side}:${d.party} ${d.amount} TZS due ${d.dueDate}`),
-      recentTransactions: recentTx
+      transactions: allTx.map(tx => ({
+        id: tx.id,
+        date: tx.date,
+        type: tx.type,
+        category: tx.category || "",
+        itemOrNote: tx.item || tx.note || "",
+        amount: tx.amount,
+        split: tx.split || null
+      })),
+      stockAndShoppingList: allStock.map(i => ({
+        name: i.name,
+        stock: Number(i.stock ?? 0),
+        minStock: Number(i.minStock ?? 2),
+        unit: i.qty || "",
+        isLowStock: isLowStockItem(i),
+        checked: Boolean(i.checked)
+      })),
+      debts: allDebts.map(d => ({
+        side: d.side,
+        party: d.party,
+        amount: d.amount,
+        dueDate: d.dueDate,
+        note: d.note || "",
+        paid: Boolean(d.paid)
+      })),
+      maintenanceLogs: allMaint,
+      reconciliations: allRecs,
+      closedReports: allClosed
     };
   }
 
-  function buildExpertNonWebGuidance(questionText, snap) {
+  function buildExpertNonWebGuidance(questionText, snap, lastApiError = "") {
     const q = String(questionText || "").toLowerCase();
+    const errNote = lastApiError
+      ? `\n[Sababu ya API/Mtandao: ${lastApiError} — kama unatumia VPN jaribu kuizima au hakiki API Key kwenye Mipangilio]`
+      : "";
+
+    if (q.includes("boss") || q.includes("mmiliki") || q.includes("nani") || q.includes("owner") || q.includes("ceo") || q.includes("founder")) {
+      return `Mmiliki, Boss na Mwanzilishi (Founder & CEO) wa mfumo huu wa FAUSTINE STATIONERY SERVICES & STATIONERY SERVICE . NET ni ${REGISTERED_SYSTEM_OWNER} (${FOUNDER_PROFILE.education}, ${snap.bossAndOwner.location}).${errNote}`;
+    }
+
     if (q.includes("1m") || q.includes("1 million") || q.includes("1million") || q.includes("milioni")) {
       return [
-        "Uchambuzi wa Kitaalamu (Bila muunganisho wa moja kwa moja wa mtandao/API sasa hivi):",
-        "Kwa kiasi cha 1,000,000 TZS na hali ya sasa ya mfumo (Mtaji uliobaki ~15,900 TZS, Salio -448 TZS, Wi-Fi 52,100 TZS, na bidhaa zilizo Low Stock), njia salama na yenye mzunguko wa haraka wa faida ni kugawa kwa mpangilio:",
+        "Uchambuzi wa Kitaalamu kulingana na Data za Mfumo:",
+        `Kwa kiasi cha 1,000,000 TZS na hali halisi ya mfumo wako leo (Mtaji uliobaki: ${fmtTZS(snap.totals.mtajiRem)}, Akiba: ${fmtTZS(snap.totals.akibaIn)}/${fmtTZS(snap.totals.goal)}, Salio: ${fmtTZS(snap.totals.salioRem)}, Wi-Fi .NET: ${fmtTZS(snap.totals.wifiIn)}):`,
         "1. Restock ya Bidhaa Zenye Mzunguko Haraka (45% - 450,000 TZS): Jaza bidhaa zinazotoka kila siku na zilizo Low Stock ili kurudisha kasi ya mauzo ya kaunta.",
-        "2. Akiba Imara na Uwekezaji Wenye Ribà/Ukuaji (35% - 350,000 TZS): Weka kwenye akaunti/mfuko wa akiba au uwekezaji wa kipato cha ziada usioguswa kwa matumizi ya kawaida.",
-        "3. Upanuzi wa Huduma / Uwekezaji Mdogo Wenye Faida (20% - 200,000 TZS): Ongeza huduma yenye margin nzuri au weka akiba ya dharura ya biashara (buffer) ili Salio lisiingie kwenye hasi.",
-        "Ushauri wa ziada: Hakikisha kila mzunguko wa 1,000,000 TZS una rekodi ya gharama halisi na faida halisi kabla ya kuongeza matumizi ya kudumu."
-      ].join("\n");
+        "2. Akiba Imara na Uwekezaji Wenye Ukuaji (35% - 350,000 TZS): Weka kwenye mfuko wa akiba/uwekezaji usioguswa kwa matumizi ya kawaida.",
+        "3. Upanuzi wa Huduma & Buffer ya Dharura (20% - 200,000 TZS): Ongeza huduma yenye faida kubwa na weka akiba ya dharura ili Salio lisiingie kwenye hasi.",
+        errNote
+      ].filter(Boolean).join("\n");
     }
-    return `Nimeshindwa kupata jibu la moja kwa moja kutoka mtandaoni/API sasa hivi. Angalia muunganisho wa intaneti au Gemini API Key kwenye Mipangilio, kisha jaribu tena swali lako: "${questionText}".`;
+
+    return `Nimeshindwa kuunganisha moja kwa moja na Gemini Web Search sasa hivi.${errNote}\n\nMuhtasari wa haraka wa mfumo wako (${snap.today}): Mtaji ${fmtTZS(snap.totals.mtajiRem)} | Akiba ${fmtTZS(snap.totals.akibaIn)} | Salio ${fmtTZS(snap.totals.salioRem)} | Wi-Fi ${fmtTZS(snap.totals.wifiIn)} | Miamala ${snap.transactions.length}.`;
   }
 
-  async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 12000) {
+  async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 15000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const body = {
         contents: [{ role: "user", parts: [{ text: promptText }] }],
-        generationConfig: { temperature: 0.45 }
+        generationConfig: { temperature: 0.4 }
       };
       if (useWebSearch) {
         body.tools = [{ google_search: {} }];
@@ -3253,11 +3288,14 @@
       clearTimeout(timer);
       const rawJson = await res.json().catch(() => null);
       if (!res.ok) {
-        return { ok: false, modelId };
+        const apiErrMsg = rawJson?.error?.message || `HTTP ${res.status}`;
+        return { ok: false, modelId, error: `${modelId} (${useWebSearch ? "Web" : "NoWeb"}): ${apiErrMsg}` };
       }
       const cand = rawJson?.candidates?.[0];
       const text = cand?.content?.parts?.map(part => part.text || "").join("").trim();
-      if (!text) return { ok: false, modelId };
+      if (!text) {
+        return { ok: false, modelId, error: `${modelId}: Jibu tupu` };
+      }
       const sources = (cand?.groundingMetadata?.groundingChunks || [])
         .map(c => c?.web?.uri)
         .filter(Boolean)
@@ -3265,19 +3303,23 @@
       return { ok: true, modelId, text, sources };
     } catch (e) {
       clearTimeout(timer);
-      return { ok: false, modelId };
+      const msg = e?.name === "AbortError" ? "Timeout (mtandao umechelewa)" : (e?.message || "Network error");
+      return { ok: false, modelId, error: `${modelId}: ${msg}` };
     }
   }
 
   async function runGeminiCascadeFast(promptText, apiKey) {
+    let lastError = "";
     for (const modelId of GEMINI_MODEL_CASCADE) {
-      const withSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, true, 12000);
+      const withSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, true, 15000);
       if (withSearch && withSearch.ok && withSearch.text) return withSearch;
+      if (withSearch?.error) lastError = withSearch.error;
 
-      const withoutSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, false, 9000);
+      const withoutSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, false, 12000);
       if (withoutSearch && withoutSearch.ok && withoutSearch.text) return withoutSearch;
+      if (withoutSearch?.error) lastError = withoutSearch.error;
     }
-    return null;
+    return { ok: false, error: lastError };
   }
 
   function buildPromptDrivenVisualSpec(rawQuestion) {
@@ -3401,37 +3443,37 @@
     const visualSpec = wantsVisualOutput(questionText) ? buildPromptDrivenVisualSpec(questionText) : null;
     const key = (db.settings && db.settings.geminiApiKey) ? db.settings.geminiApiKey.trim() : "";
 
-    const loadingBubble = appendAiMessage("Ninatafuta mtandaoni na kuandaa uchambuzi wa kitaalamu...", "bot");
+    const loadingBubble = appendAiMessage("Ninachunguza data zote za mfumo na kutafuta mtandaoni...", "bot");
+    let lastApiError = "";
 
     if (navigator.onLine && key) {
       const expertWebPrompt = [
-        "Wewe ni mshauri mkuu wa biashara, uchumi, fedha, na utafiti wa kina.",
-        "Tumia utafutaji wa mtandao (google_search) kupata taarifa halisi, mifano ya sasa, na mbinu za kitaalamu zinazofaa muktadha wa Tanzania / Dar es Salaam inapohitajika.",
-        "Toa mawazo ya kitaalamu, hatua zilizo wazi, na uchambuzi wa kina unaojibu swali moja kwa moja — usirudie tu muhtasari wa mfumo isipokuwa mtumiaji ameuliza kuhusu data ya mfumo.",
-        "Muktadha wa mfumo (kwa ufahamu wako tu): " + JSON.stringify({
-          today: snap.today,
-          location: snap.location,
-          totals: snap.totals,
-          lowStockCount: snap.counts.lowStockCount
-        }),
+        "Wewe ni mshauri mkuu wa biashara, fedha, na mchambuzi wa data wa mfumo wa FAUSTINE STATIONERY SERVICES & STATIONERY SERVICE . NET.",
+        "JUKUMU LAKO:",
+        "1. Chunguza kwa kina DATA ZOTE ZA MFUMO zilizopo hapa chini (mmiliki/boss, mifuko 3, Wi-Fi, miamala yote, stock/low stock, madeni, cash-up, matengenezo, na ripoti za miezi).",
+        "2. Tumia utafutaji wa mtandao (google_search) kupata taarifa halisi za sasa na mbinu za kitaalamu zinazofaa muktadha wa Tanzania / Dar es Salaam.",
+        "3. Unganisha data halisi za mfumo na maarifa ya mtandao kutoa jibu sahihi, la kitaalamu, na linalojibu swali la mtumiaji moja kwa moja.",
+        "DATA KAMILI ZA MFUMO (JSON):\n" + JSON.stringify(snap),
         "SWALI LA MTUMIAJI: " + questionText
       ].join("\n\n");
 
       const winner = await runGeminiCascadeFast(expertWebPrompt, key);
       if (loadingBubble && loadingBubble.parentNode) loadingBubble.remove();
 
-      if (winner && winner.text) {
+      if (winner && winner.ok && winner.text) {
         const srcLine = (winner.sources && winner.sources.length > 0)
           ? `\n\nVyanzo vya mtandao: ${winner.sources.join(" | ")}`
           : "";
         appendAiMessage(`${winner.text}${srcLine}`, "bot", visualSpec);
         return;
       }
+      lastApiError = winner?.error || "API haikujibu";
     } else {
       if (loadingBubble && loadingBubble.parentNode) loadingBubble.remove();
+      lastApiError = !navigator.onLine ? "Huna intaneti" : "Gemini API Key haijawekwa";
     }
 
-    appendAiMessage(buildExpertNonWebGuidance(questionText, snap), "bot", visualSpec);
+    appendAiMessage(buildExpertNonWebGuidance(questionText, snap, lastApiError), "bot", visualSpec);
   }
 
   function askAiPreset(qText) { appendAiMessage(qText, "user"); processAiQuestion(qText); }

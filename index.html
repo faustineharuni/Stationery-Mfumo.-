@@ -1126,7 +1126,7 @@
     location: "Ubungo Msewe, Dar es Salaam, Tanzania"
   };
 
-  const SYSTEM_ARCHITECTURE_VERSION = "v4.8-ai-enhanced";
+  const SYSTEM_ARCHITECTURE_VERSION = "v4.9-sync-tombstone";
 
   const BRAND_SVG = `
     <svg width="46" height="36" viewBox="0 0 120 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Faustine Stationery Services Logo">
@@ -1187,7 +1187,7 @@
     if (!("serviceWorker" in navigator)) return;
     if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") return;
     const swCode = `
-      const CACHE_NAME = 'faustine-stationery-app-v2';
+      const CACHE_NAME = 'faustine-stationery-app-v3';
       self.addEventListener('install', (e) => {
         self.skipWaiting();
         e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([self.location.href]).catch(() => {})));
@@ -1432,6 +1432,7 @@
     debts: [],
     maintenanceLogs: [],
     aiChangeHistory: [],
+    deletedIds: {},
     updatedAt: 0,
     pendingSync: false
   };
@@ -1442,6 +1443,29 @@
   let idbInstance = null;
   let activeCategorySelection = "Stationery";
   let activeDebtTab = "receivable";
+  let isSyncInProgress = false;
+
+  function markRecordDeleted(id) {
+    if (id === undefined || id === null || String(id).trim() === "") return;
+    if (!db.deletedIds || typeof db.deletedIds !== "object") db.deletedIds = {};
+    db.deletedIds[String(id).trim()] = Date.now();
+  }
+
+  function applyTombstoneFilters() {
+    if (!db.deletedIds || typeof db.deletedIds !== "object") return;
+    const isActiveItem = (item) => {
+      if (!item || typeof item !== "object") return false;
+      const key = String(item.id || "").trim();
+      if (!key) return true;
+      const delTs = Number(db.deletedIds[key] || 0);
+      const itemTs = Number(item.updatedAt || 0);
+      return !(delTs > 0 && itemTs <= delTs);
+    };
+    db.transactions = (db.transactions || []).filter(isActiveItem);
+    db.shoppingList = (db.shoppingList || []).filter(isActiveItem);
+    db.debts = (db.debts || []).filter(isActiveItem);
+    db.maintenanceLogs = (db.maintenanceLogs || []).filter(isActiveItem);
+  }
 
   function openIndexedDB() {
     return new Promise((resolve, reject) => {
@@ -1511,6 +1535,8 @@
     if (!Array.isArray(db.debts)) db.debts = [];
     if (!Array.isArray(db.maintenanceLogs)) db.maintenanceLogs = [];
     if (!Array.isArray(db.aiChangeHistory)) db.aiChangeHistory = [];
+    if (!db.deletedIds || typeof db.deletedIds !== "object") db.deletedIds = {};
+    applyTombstoneFilters();
   }
 
   function getGoalAmount() {
@@ -1539,6 +1565,7 @@
   }
 
   function saveDB(skipSync = false) {
+    applyTombstoneFilters();
     db.updatedAt = Date.now();
     if (!skipSync && db.settings.syncUrl) db.pendingSync = true;
     idbWriteRecord(db);
@@ -1816,7 +1843,8 @@
 
   function deleteDebtRecord(debtId) {
     if (!confirm("Futa rekodi hii ya deni?")) return;
-    db.debts = (db.debts || []).filter(d => d.id !== debtId);
+    markRecordDeleted(debtId);
+    db.debts = (db.debts || []).filter(d => String(d.id) !== String(debtId));
     saveDB();
     updateDebtBadgeCount();
     renderDebtSheet();
@@ -1906,7 +1934,8 @@
 
   function deleteMaintenanceRecord(id) {
     if (!confirm("Futa kumbukumbu hii ya matengenezo?")) return;
-    db.maintenanceLogs = (db.maintenanceLogs || []).filter(m => m.id !== id);
+    markRecordDeleted(id);
+    db.maintenanceLogs = (db.maintenanceLogs || []).filter(m => String(m.id) !== String(id));
     saveDB();
     renderMaintenanceList();
     updateMaintenanceMiniSummary();
@@ -1989,8 +2018,10 @@
   }
 
   function resetAllSalioExpenses() {
-    if (db.transactions.filter(t => t.type === "salio").length === 0) return showToast("Hakuna matumizi ya kurejesha.");
+    const salioTxs = db.transactions.filter(t => t.type === "salio");
+    if (salioTxs.length === 0) return showToast("Hakuna matumizi ya kurejesha.");
     if (!confirm("Futa matumizi YOTE ya Salio na kurejesha fedha kwenye Salio?")) return;
+    salioTxs.forEach(t => markRecordDeleted(t.id));
     db.transactions = db.transactions.filter(t => t.type !== "salio");
     saveDB();
     renderSalioHistory();
@@ -2000,7 +2031,8 @@
 
   function deleteTx(id, fromSalioModal = false) {
     if (!confirm("Futa/rejesha muamala huu?")) return;
-    db.transactions = db.transactions.filter(t => t.id !== id);
+    markRecordDeleted(id);
+    db.transactions = db.transactions.filter(t => String(t.id) !== String(id));
     saveDB();
     if (fromSalioModal) renderSalioHistory();
     renderAll();
@@ -2042,7 +2074,7 @@
   }
 
   function decrementStockItem(id) {
-    const item = db.shoppingList.find(x => x.id === id);
+    const item = db.shoppingList.find(x => String(x.id) === String(id));
     if (!item) return;
     if (Number(item.stock ?? 0) <= 0) return showToast(`⚠️ "${item.name}" tayari ina stock 0.`);
     item.stock = Number(item.stock) - 1;
@@ -2053,7 +2085,7 @@
   }
 
   function quickRestockItem(id) {
-    const item = db.shoppingList.find(x => x.id === id);
+    const item = db.shoppingList.find(x => String(x.id) === String(id));
     if (!item) return;
     const addQtyStr = prompt(`Restock "${item.name}" (Stock sasa: ${item.stock ?? 0}). Idadi unayoongeza:`, "5");
     if (addQtyStr === null) return;
@@ -2069,18 +2101,20 @@
   }
 
   function toggleShoppingItem(id) {
-    const item = db.shoppingList.find(x => x.id === id);
+    const item = db.shoppingList.find(x => String(x.id) === String(id));
     if (item) { item.checked = !item.checked; item.updatedAt = Date.now(); saveDB(); renderShoppingList(); updateShoppingBadge(); }
   }
 
   function deleteShoppingItem(id) {
-    db.shoppingList = db.shoppingList.filter(x => x.id !== id);
+    markRecordDeleted(id);
+    db.shoppingList = db.shoppingList.filter(x => String(x.id) !== String(id));
     saveDB();
     renderShoppingList();
     updateShoppingBadge();
   }
 
   function clearCheckedShoppingItems() {
+    db.shoppingList.filter(x => x.checked).forEach(x => markRecordDeleted(x.id));
     db.shoppingList = db.shoppingList.filter(x => !x.checked);
     saveDB();
     renderShoppingList();
@@ -2090,6 +2124,7 @@
   function clearAllShoppingItems() {
     if (db.shoppingList.length === 0) return;
     if (!confirm("Futa orodha yote ya bidhaa?")) return;
+    db.shoppingList.forEach(x => markRecordDeleted(x.id));
     db.shoppingList = [];
     saveDB();
     renderShoppingList();
@@ -2497,6 +2532,7 @@
     const typeFilter = document.getElementById("filterType")?.value || "all";
     const monthFilter = document.getElementById("filterMonth")?.value || "";
     const tbody = document.getElementById("historyBody");
+    if (!tbody) return;
     const todayStr = getTodayStr();
     const curMonthStr = getMonthKey(todayStr);
     const weekAgoDate = new Date(); weekAgoDate.setDate(weekAgoDate.getDate() - 6);
@@ -2829,8 +2865,18 @@
   function mergeCloudPayloadSmart(remoteRaw) {
     if (!remoteRaw || typeof remoteRaw !== "object") return false;
     const remoteData = (remoteRaw.data && typeof remoteRaw.data === "object") ? remoteRaw.data : ((remoteRaw.payload && typeof remoteRaw.payload === "object") ? remoteRaw.payload : remoteRaw);
-    const hasAny = Array.isArray(remoteData.transactions) || Array.isArray(remoteData.closedReports) || Array.isArray(remoteData.shoppingList) || Array.isArray(remoteData.debts) || Array.isArray(remoteData.maintenanceLogs) || Array.isArray(remoteData.reconciliations) || (remoteData.settings && typeof remoteData.settings === "object");
+    const hasAny = Array.isArray(remoteData.transactions) || Array.isArray(remoteData.closedReports) || Array.isArray(remoteData.shoppingList) || Array.isArray(remoteData.debts) || Array.isArray(remoteData.maintenanceLogs) || Array.isArray(remoteData.reconciliations) || (remoteData.deletedIds && typeof remoteData.deletedIds === "object") || (remoteData.settings && typeof remoteData.settings === "object");
     if (!hasAny) return false;
+
+    if (!db.deletedIds || typeof db.deletedIds !== "object") db.deletedIds = {};
+    if (remoteData.deletedIds && typeof remoteData.deletedIds === "object") {
+      Object.keys(remoteData.deletedIds).forEach(k => {
+        const rTs = Number(remoteData.deletedIds[k] || 0);
+        if (!db.deletedIds[k] || rTs > Number(db.deletedIds[k] || 0)) {
+          db.deletedIds[k] = rTs || Date.now();
+        }
+      });
+    }
 
     if (Array.isArray(remoteData.transactions)) db.transactions = mergeArrayById(db.transactions, remoteData.transactions);
     if (Array.isArray(remoteData.closedReports)) db.closedReports = mergeClosedReportsApp(db.closedReports, remoteData.closedReports);
@@ -2838,6 +2884,8 @@
     if (Array.isArray(remoteData.debts)) db.debts = mergeArrayById(db.debts, remoteData.debts);
     if (Array.isArray(remoteData.maintenanceLogs)) db.maintenanceLogs = mergeArrayById(db.maintenanceLogs, remoteData.maintenanceLogs);
     if (Array.isArray(remoteData.reconciliations)) db.reconciliations = mergeReconciliationsApp(db.reconciliations, remoteData.reconciliations);
+
+    applyTombstoneFilters();
 
     if (remoteData.settings && typeof remoteData.settings === "object") {
       const localKey = db.settings.geminiApiKey;
@@ -2858,6 +2906,7 @@
   }
 
   async function persistLocalDb() {
+    applyTombstoneFilters();
     idbWriteRecord(db);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
   }
@@ -2889,10 +2938,12 @@
   }
 
   async function syncNow(showMsg = false) {
+    if (isSyncInProgress) return;
     const url = (document.getElementById("setSyncUrl")?.value || db.settings.syncUrl || "").trim();
     if (url && url !== db.settings.syncUrl) db.settings.syncUrl = url;
     if (!url) { updateSyncIndicator("", "IndexedDB / Local"); if (showMsg) showToast("Weka kiungo cha Google Apps Script."); return; }
     if (!navigator.onLine) { updateSyncIndicator("busy", "Offline"); if (showMsg) showToast("Huna intaneti sasa."); return; }
+    isSyncInProgress = true;
     updateSyncIndicator("busy", "Inasawazisha...");
     try {
       const sep = url.includes("?") ? "&" : "?";
@@ -2910,10 +2961,17 @@
     } catch (e) {
       await pushToCloud();
       if (showMsg) showToast("⚠️ Imeshindwa kuwasiliana na Apps Script.");
+    } finally {
+      isSyncInProgress = false;
     }
   }
 
   window.addEventListener("online", () => { if (db.settings.syncUrl) syncNow(false); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && sessionStorage.getItem(SESSION_KEY) === "1" && db.settings.syncUrl && navigator.onLine) {
+      syncNow(false);
+    }
+  });
 
   function downloadBackup() {
     const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
@@ -2946,10 +3004,15 @@
   function resetAllData() {
     if (!confirm("ONYO: Futa miamala, orodha ya manunuzi, na ripoti zote?")) return;
     if (!confirm("Thibitisha mara ya pili: Futa data zote kabisa?")) return;
+    (db.transactions || []).forEach(t => markRecordDeleted(t.id));
+    (db.shoppingList || []).forEach(s => markRecordDeleted(s.id));
+    (db.debts || []).forEach(d => markRecordDeleted(d.id));
+    (db.maintenanceLogs || []).forEach(m => markRecordDeleted(m.id));
+    const keepDeleted = { ...(db.deletedIds || {}) };
     const keepUrl = db.settings.syncUrl, keepKey = db.settings.geminiApiKey, keepLogo = db.settings.customLogo, keepGoal = getGoalAmount(), keepLoc = db.settings.bizLocation, keepPhone = db.settings.bizPhone, keepAutoLock = getAutoLockMinutes(), keepPassHash = db.settings.customPasswordHash;
     db = {
       settings: { mtaji: 50, akiba: 36, salio: 14, goalAmount: keepGoal, syncUrl: keepUrl, geminiApiKey: keepKey, customLogo: keepLogo, bizLocation: keepLoc, bizPhone: keepPhone, autoLockMinutes: keepAutoLock, customPasswordHash: keepPassHash },
-      transactions: [], closedReports: [], shoppingList: [], reconciliations: [], debts: [], maintenanceLogs: [], aiChangeHistory: [], updatedAt: Date.now(), pendingSync: false
+      transactions: [], closedReports: [], shoppingList: [], reconciliations: [], debts: [], maintenanceLogs: [], aiChangeHistory: [], deletedIds: keepDeleted, updatedAt: Date.now(), pendingSync: false
     };
     saveDB();
     renderAll();
@@ -3220,6 +3283,7 @@
     checkMonthEndAlert();
     renderExecutiveIntelligence();
     updateAiModeBadge();
+    renderHistory();
   }
 
   function initApp() {

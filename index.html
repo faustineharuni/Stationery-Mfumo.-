@@ -52,12 +52,11 @@
     z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;
   }
   .login-box {
-    background: #ffffff; width: 100%; max-width: 420px; padding: 26px 22px; border-radius: 20px;
+    background: #ffffff; width: 100%; max-width: 400px; padding: 26px 22px; border-radius: 20px;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); text-align: center;
   }
   .login-box h2 { font-size: 1.15rem; font-weight: 800; color: var(--primary-dark); letter-spacing: -0.3px; margin-top: 4px; }
-  .login-box p { font-size: 0.84rem; color: var(--muted); margin: 6px 0 16px; }
-  .pass-wrapper { position: relative; margin-bottom: 12px; }
+  .pass-wrapper { position: relative; margin: 16px 0 12px; }
   .login-input {
     width: 100%; padding: 13px 88px 13px 14px; border: 2px solid var(--border); border-radius: 12px;
     font-size: 1rem; text-align: center; letter-spacing: 0.5px; margin-bottom: 0; outline: none;
@@ -74,51 +73,20 @@
     font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: background 0.2s;
   }
   .login-btn:hover { background: var(--primary-light); }
-  .forgot-link-btn {
-    margin-top: 12px; background: none; border: none; color: var(--primary-light);
-    font-size: 0.82rem; font-weight: 700; cursor: pointer; text-decoration: underline;
-  }
-
-  /* Professional Recovery Panel */
-  .recovery-panel {
+  .reset-trigger-btn {
     margin-top: 14px;
-    padding: 16px;
-    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    background: #f1f5f9;
     border: 1px solid #cbd5e1;
-    border-radius: 16px;
-    text-align: left;
-    display: none;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 25px -10px rgba(15, 23, 42, 0.18);
+    color: var(--primary-dark);
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+    transition: all 0.15s;
   }
-  .recovery-panel.open { display: block; animation: fadeIn 0.22s ease; }
-  .recovery-header {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0;
-  }
-  .recovery-title { font-size: 0.86rem; font-weight: 800; color: var(--primary-dark); letter-spacing: -0.2px; }
-  .recovery-badge {
-    font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
-    padding: 3px 8px; border-radius: 999px; background: #dbeafe; color: #1e3a8a;
-  }
-  .owner-verified-card {
-    background: #ffffff; border: 1px solid #bfdbfe; border-left: 4px solid var(--primary-light);
-    border-radius: 11px; padding: 10px 12px; margin-bottom: 12px;
-  }
-  .owner-verified-label {
-    font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted);
-  }
-  .owner-verified-name {
-    font-size: 0.88rem; font-weight: 900; color: var(--primary-dark); margin-top: 2px; letter-spacing: 0.2px;
-  }
-  .recovery-panel label { font-size: 0.77rem; font-weight: 700; color: #334155; display: block; margin-bottom: 5px; }
-  .recovery-input {
-    width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px;
-    font-size: 0.9rem; margin-bottom: 10px; background: #ffffff; color: var(--text);
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-  .recovery-input:focus {
-    outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-  }
+  .reset-trigger-btn:hover { background: #e2e8f0; border-color: #94a3b8; }
   .login-err { color: var(--expense); font-size: 0.82rem; font-weight: 600; margin-top: 10px; min-height: 18px; }
   .login-ok { color: var(--akiba); font-size: 0.82rem; font-weight: 700; margin-top: 8px; min-height: 18px; }
 
@@ -298,6 +266,7 @@
     display: none; align-items: center; justify-content: center; z-index: 2000; padding: 16px;
   }
   .modal-backdrop.open { display: flex; }
+  .reset-modal-backdrop { z-index: 10050; }
   .modal-box {
     background: #fff; border-radius: 18px; width: 100%; max-width: 620px; max-height: 88vh;
     overflow-y: auto; padding: 22px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
@@ -439,43 +408,41 @@
   <div class="login-box">
     <div class="login-logo-wrap" id="loginLogoContainer"></div>
     <h2>FAUSTINE STATIONERY SERVICES</h2>
-    <p>Weka nenosiri lako ili kufungua mfumo wa hesabu na uchambuzi wa biashara.</p>
     <form onsubmit="unlockApp(event)">
       <div class="pass-wrapper">
-        <input type="password" id="loginPassword" class="login-input" placeholder="Weka Nenosiri..." autocapitalize="off" autocorrect="off" spellcheck="false" required autofocus>
+        <input type="password" id="loginPassword" class="login-input" placeholder="Nenosiri..." autocapitalize="off" autocorrect="off" spellcheck="false" required autofocus>
         <button type="button" class="toggle-pass-btn" id="togglePassBtn" onclick="togglePasswordVisibility()">👁️ Onyesha</button>
       </div>
-      <button type="submit" class="login-btn">Fungua Mfumo</button>
+      <button type="submit" class="login-btn">Ingia</button>
     </form>
 
-    <button type="button" class="forgot-link-btn" onclick="toggleRecoveryPanel()">
-      🔑 Umesahau Nenosiri? Weka Jipya Hapa
-    </button>
+    <button type="button" class="reset-trigger-btn" onclick="openResetPasswordModal()">RESET PASSWORD</button>
+    <div id="loginError" class="login-err"></div>
+  </div>
+</div>
 
-    <div id="recoveryPanel" class="recovery-panel">
-      <div class="recovery-header">
-        <div class="recovery-title">🔐 Urejeshaji Salama wa Nenosiri</div>
-        <span class="recovery-badge">Verified Owner</span>
-      </div>
-
-      <div class="owner-verified-card">
-        <div class="owner-verified-label">Mmiliki Rasmi Aliyehifadhiwa Kwenye Mfumo</div>
-        <div class="owner-verified-name" id="verifiedOwnerDisplay">FAUSTINE HARUNI MASINGIRI</div>
-      </div>
-
-      <label for="recNewPass">Nenosiri Jipya (Angalau herufi 4)</label>
-      <input type="password" id="recNewPass" class="recovery-input" placeholder="Weka nenosiri jipya..." autocapitalize="off" autocorrect="off">
-
-      <label for="recConfirmPass">Thibitisha Nenosiri Jipya</label>
-      <input type="password" id="recConfirmPass" class="recovery-input" placeholder="Rudia nenosiri jipya..." autocapitalize="off" autocorrect="off">
-
-      <button type="button" class="btn btn-primary btn-sm btn-block" onclick="recoverAndUnlockApp()">
-        ✅ Hifadhi Nenosiri Jipya &amp; Ingia
-      </button>
-      <div id="recoveryOk" class="login-ok"></div>
+<!-- POP-UP YA RESET PASSWORD -->
+<div id="resetPasswordModal" class="modal-backdrop reset-modal-backdrop" onclick="if(event.target===this) closeResetPasswordModal()">
+  <div class="modal-box" style="max-width:400px;">
+    <div class="modal-header">
+      <div class="card-title">RESET PASSWORD</div>
+      <button type="button" class="modal-close" onclick="closeResetPasswordModal()">&times;</button>
     </div>
 
-    <div id="loginError" class="login-err"></div>
+    <form onsubmit="submitResetPasswordPopUp(event)">
+      <label for="resetOwnerAnswer">Je, mmiliki wa mfumo huu ni nani?</label>
+      <input type="text" id="resetOwnerAnswer" placeholder="Jaza jina kamili la mmiliki..." autocomplete="off" autocapitalize="characters" required>
+
+      <label for="resetNewPass">Nenosiri Jipya</label>
+      <input type="password" id="resetNewPass" placeholder="Weka nenosiri jipya..." required>
+
+      <label for="resetConfirmPass">Thibitisha Nenosiri Jipya</label>
+      <input type="password" id="resetConfirmPass" placeholder="Rudia nenosiri jipya..." required>
+
+      <button type="submit" class="btn btn-primary btn-block">RESET PASSWORD</button>
+      <div id="resetPopMsg" class="login-err"></div>
+      <div id="resetPopOk" class="login-ok"></div>
+    </form>
   </div>
 </div>
 
@@ -1263,7 +1230,7 @@
     if (!("serviceWorker" in navigator)) return;
     if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") return;
     const swCode = `
-      const CACHE_NAME = 'faustine-stationery-app-v5';
+      const CACHE_NAME = 'faustine-stationery-app-v6';
       self.addEventListener('install', (e) => {
         self.skipWaiting();
         e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([self.location.href]).catch(() => {})));
@@ -1330,7 +1297,6 @@
     }
     const headerCont = document.getElementById("headerLogoContainer");
     if (headerCont) headerCont.innerHTML = emblemHtml;
-    syncRegisteredOwnerLabel();
     applyDynamicAppIconAndManifest();
   }
 
@@ -1391,42 +1357,47 @@
     else { inp.type = "password"; btn.textContent = "👁️ Onyesha"; }
   }
 
-  function syncRegisteredOwnerLabel() {
-    const el = document.getElementById("verifiedOwnerDisplay");
-    if (el) el.textContent = REGISTERED_SYSTEM_OWNER;
+  function normalizeOwnerAnswer(val) {
+    return String(val || "").trim().replace(/\s+/g, " ").toUpperCase();
   }
 
-  function toggleRecoveryPanel() {
-    syncRegisteredOwnerLabel();
-    const panel = document.getElementById("recoveryPanel");
-    if (panel) {
-      panel.classList.toggle("open");
-      document.getElementById("loginError").textContent = "";
-      document.getElementById("recoveryOk").textContent = "";
-    }
+  function openResetPasswordModal() {
+    const modal = document.getElementById("resetPasswordModal");
+    if (!modal) return;
+    document.getElementById("resetOwnerAnswer").value = "";
+    document.getElementById("resetNewPass").value = "";
+    document.getElementById("resetConfirmPass").value = "";
+    document.getElementById("resetPopMsg").textContent = "";
+    document.getElementById("resetPopOk").textContent = "";
+    modal.classList.add("open");
+    setTimeout(() => document.getElementById("resetOwnerAnswer")?.focus(), 80);
   }
 
-  async function recoverAndUnlockApp() {
-    syncRegisteredOwnerLabel();
-    const p1 = document.getElementById("recNewPass")?.value || "";
-    const p2 = document.getElementById("recConfirmPass")?.value || "";
-    const errEl = document.getElementById("loginError");
-    const okEl = document.getElementById("recoveryOk");
+  function closeResetPasswordModal() {
+    document.getElementById("resetPasswordModal")?.classList.remove("open");
+  }
+
+  async function submitResetPasswordPopUp(e) {
+    e.preventDefault();
+    const ownerAns = normalizeOwnerAnswer(document.getElementById("resetOwnerAnswer")?.value || "");
+    const p1 = document.getElementById("resetNewPass")?.value || "";
+    const p2 = document.getElementById("resetConfirmPass")?.value || "";
+    const errEl = document.getElementById("resetPopMsg");
+    const okEl = document.getElementById("resetPopOk");
 
     errEl.textContent = "";
     okEl.textContent = "";
 
-    const verifiedOwner = (document.getElementById("verifiedOwnerDisplay")?.textContent || "").trim();
-    if (verifiedOwner !== REGISTERED_SYSTEM_OWNER) {
-      errEl.textContent = "⚠️ Uthibitisho wa mmiliki rasmi haujakamilika.";
+    if (ownerAns !== normalizeOwnerAnswer(REGISTERED_SYSTEM_OWNER)) {
+      errEl.textContent = "Jina la mmiliki si sahihi.";
       return;
     }
     if (p1.length < 4) {
-      errEl.textContent = "⚠️ Nenosiri jipya liwe na angalau herufi 4.";
+      errEl.textContent = "Nenosiri liwe na angalau herufi 4.";
       return;
     }
     if (p1 !== p2) {
-      errEl.textContent = "⚠️ Nenosiri jipya na uthibitisho havilingani.";
+      errEl.textContent = "Nenosiri na uthibitisho havilingani.";
       return;
     }
 
@@ -1436,18 +1407,15 @@
     await persistLocalDb();
     if (db.settings.syncUrl && navigator.onLine) pushToCloud();
 
-    okEl.textContent = `✅ Imethibitishwa kwa ${REGISTERED_SYSTEM_OWNER}. Unaingia...`;
+    okEl.textContent = "Imethibitishwa. Unaingia...";
     sessionStorage.setItem(SESSION_KEY, "1");
     setTimeout(() => {
-      document.getElementById("recoveryPanel")?.classList.remove("open");
-      document.getElementById("recNewPass").value = "";
-      document.getElementById("recConfirmPass").value = "";
+      closeResetPasswordModal();
       document.getElementById("loginGate").style.display = "none";
       document.getElementById("mainApp").style.display = "block";
       initApp();
       resetAutoLockTimer();
-      showToast("🔓 Nenosiri limesasishwa na mfumo umefunguka!");
-    }, 450);
+    }, 350);
   }
 
   async function unlockApp(e) {
@@ -1466,7 +1434,7 @@
       initApp();
       resetAutoLockTimer();
     } else {
-      document.getElementById("loginError").textContent = "Nenosiri si sahihi. Bofya 'Umesahau Nenosiri?' kuweka jipya.";
+      document.getElementById("loginError").textContent = "Nenosiri si sahihi.";
     }
   }
 
@@ -2595,14 +2563,14 @@
       return { sum, avg, max, peakLabel, latest, latestLabel, aboveAvgCount, totalPoints: n };
     }
 
-    const statSummary = summarizeSeries(statSeries);
-    const wifiSummary = summarizeSeries(wifiSeries);
-    const mtajiSummary = summarizeSeries(mtajiSeries);
-    const expSummary = summarizeSeries(expSeries);
-    const growthSummary = summarizeSeries(growthSeries);
-    const coveragePct = expSummary.sum > 0 ? ((mtajiSummary.sum / expSummary.sum) * 100).toFixed(1) : "100.0";
-
-    return { period, labels, statSeries, wifiSeries, mtajiSeries, expSeries, growthSeries, statSummary, wifiSummary, mtajiSummary, expSummary, growthSummary, coveragePct };
+    return {
+      period, labels, statSeries, wifiSeries, mtajiSeries, expSeries, growthSeries,
+      statSummary: summarizeSeries(statSeries),
+      wifiSummary: summarizeSeries(wifiSeries),
+      mtajiSummary: summarizeSeries(mtajiSeries),
+      expSummary: summarizeSeries(expSeries),
+      growthSummary: summarizeSeries(growthSeries)
+    };
   }
 
   function buildDetailedInterpretation(typeKey, series, labels, avgVal, extraContext = {}) {
@@ -3108,7 +3076,8 @@
     }
   }
 
-  window.addEventListener("online", () => { if (db.settings.syncUrl) syncNow(false); });
+  window.addEventListener("online", () => { if (db.settings.syncUrl) syncNow(false); updateAiModeBadge(); });
+  window.addEventListener("offline", () => { updateAiModeBadge(); });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && sessionStorage.getItem(SESSION_KEY) === "1" && db.settings.syncUrl && navigator.onLine) {
       syncNow(false);
@@ -3166,9 +3135,13 @@
     const badge = document.getElementById("aiModeBadge");
     if (!badge) return;
     const hasKey = Boolean(db.settings && db.settings.geminiApiKey && db.settings.geminiApiKey.trim());
-    badge.textContent = hasKey
-      ? (navigator.onLine ? "Gemini 4 Pro→3 • Web Search ON" : "Gemini 4 Pro→3 • Offline")
-      : (navigator.onLine ? "Local + Web Ready (Weka Key)" : "Local System Engine");
+    if (!navigator.onLine) {
+      badge.textContent = "Offline — Hakuna Mtandao";
+    } else if (hasKey) {
+      badge.textContent = "Online • Gemini 4 Pro→3 + Web";
+    } else {
+      badge.textContent = "Online • Weka Gemini API Key";
+    }
   }
 
   function toggleAiDrawer() {
@@ -3245,7 +3218,7 @@
     };
   }
 
-  async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 3200) {
+  async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 4500) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -3264,51 +3237,43 @@
         signal: controller.signal
       });
       clearTimeout(timer);
-      if (!res.ok) return null;
-      const data = await res.json();
-      const cand = data?.candidates?.[0];
+      const rawJson = await res.json().catch(() => null);
+      if (!res.ok) {
+        const apiErrMsg = rawJson?.error?.message || `HTTP ${res.status}`;
+        return { ok: false, modelId, error: apiErrMsg };
+      }
+      const cand = rawJson?.candidates?.[0];
       const text = cand?.content?.parts?.map(part => part.text || "").join("").trim();
-      if (!text) return null;
+      if (!text) return { ok: false, modelId, error: "Jibu tupu" };
       const sources = (cand?.groundingMetadata?.groundingChunks || [])
         .map(c => c?.web?.uri)
         .filter(Boolean)
         .slice(0, 3);
-      return { modelId, text, sources };
+      return { ok: true, modelId, text, sources };
     } catch (e) {
       clearTimeout(timer);
-      return null;
+      return { ok: false, modelId, error: e.name === "AbortError" ? "Timeout" : (e.message || "Network error") };
     }
   }
 
   async function runGeminiCascadeFast(promptText, apiKey, canSearchWeb) {
-    // Runs top models in fast waves (Gemini 4 Pro -> Gemini 3.1/3 Pro -> Gemini 3 Flash) within a few seconds
+    // Runs top models in fast waves (Gemini 4 Pro -> Gemini 3.1/3 Pro -> Gemini 3 Flash) within seconds
+    const errors = [];
     const wave1 = await Promise.all([
-      fetchGeminiWithTimeout(GEMINI_MODEL_CASCADE[0], apiKey, promptText, canSearchWeb, 2800),
-      fetchGeminiWithTimeout(GEMINI_MODEL_CASCADE[1], apiKey, promptText, canSearchWeb, 2800)
+      fetchGeminiWithTimeout(GEMINI_MODEL_CASCADE[0], apiKey, promptText, canSearchWeb, 4500),
+      fetchGeminiWithTimeout(GEMINI_MODEL_CASCADE[1], apiKey, promptText, canSearchWeb, 4500)
     ]);
-    const bestWave1 = wave1.find(r => r && r.text);
-    if (bestWave1) return bestWave1;
+    wave1.forEach(r => { if (r && !r.ok) errors.push(`${r.modelId}: ${r.error}`); });
+    const bestWave1 = wave1.find(r => r && r.ok && r.text);
+    if (bestWave1) return { winner: bestWave1, errors };
 
     const wave2 = await Promise.all([
-      fetchGeminiWithTimeout(GEMINI_MODEL_CASCADE[2], apiKey, promptText, canSearchWeb, 2800),
-      fetchGeminiWithTimeout(GEMINI_MODEL_CASCADE[3], apiKey, promptText, canSearchWeb, 2800)
+      fetchGeminiWithTimeout(GEMINI_MODEL_CASCADE[2], apiKey, promptText, canSearchWeb, 4500),
+      fetchGeminiWithTimeout(GEMINI_MODEL_CASCADE[3], apiKey, promptText, canSearchWeb, 4500)
     ]);
-    return wave2.find(r => r && r.text) || null;
-  }
-
-  async function queryPublicWebFallback(rawQuestion) {
-    if (!navigator.onLine) return null;
-    try {
-      const q = encodeURIComponent(String(rawQuestion || "").slice(0, 140));
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 2800);
-      const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${q}`, { signal: controller.signal });
-      clearTimeout(timer);
-      if (!res.ok) return null;
-      const j = await res.json();
-      if (j && j.extract) return `${j.title}: ${j.extract}`;
-    } catch (e) {}
-    return null;
+    wave2.forEach(r => { if (r && !r.ok) errors.push(`${r.modelId}: ${r.error}`); });
+    const bestWave2 = wave2.find(r => r && r.ok && r.text);
+    return { winner: bestWave2 || null, errors };
   }
 
   function buildPromptDrivenVisualSpec(rawQuestion) {
@@ -3426,46 +3391,45 @@
     containerEl.appendChild(block);
   }
 
-  function buildLocalAiReply(rawQuestion, webFact = "") {
-    const q = String(rawQuestion || "").toLowerCase();
-    const snap = buildFullSystemContextSnapshot();
-    if (q.includes("digest")) return generateSmartWhatsAppDigest();
-    if (q.includes("founder") || q.includes("mmiliki") || q.includes("ceo")) return `${REGISTERED_SYSTEM_OWNER} — ${FOUNDER_PROFILE.role} (${snap.location}).`;
-    const baseSummary = `Data Sahihi (${snap.today}): Mtaji ${fmtTZS(snap.totals.mtajiRem)} | Akiba ${fmtTZS(snap.totals.akibaIn)} / ${fmtTZS(snap.totals.goal)} (${snap.totals.goalEta}) | Salio ${fmtTZS(snap.totals.salioRem)} | Wi-Fi (.NET) ${fmtTZS(snap.totals.wifiIn)} | Low Stock: ${snap.counts.lowStockCount} | Madeni: ${snap.counts.unpaidDebtsCount}.`;
-    return webFact ? `${baseSummary}\n\nMtandao: ${webFact}` : baseSummary;
-  }
-
   async function processAiQuestion(questionText) {
     updateAiModeBadge();
     const snap = buildFullSystemContextSnapshot();
     const visualFallback = wantsVisualOutput(questionText) ? buildPromptDrivenVisualSpec(questionText) : null;
     const key = (db.settings && db.settings.geminiApiKey) ? db.settings.geminiApiKey.trim() : "";
-    const canSearchWeb = Boolean(navigator.onLine);
 
-    const loadingBubble = appendAiMessage("Inakagua data za mfumo na mtandao (Gemini 4 Pro → 3)...", "bot");
+    const loadingBubble = appendAiMessage("Inajaribu Gemini 4 Pro → Gemini 3 + Mtandao...", "bot");
 
-    if (key) {
-      const groundedPrompt = [
-        "Wewe ni msaidizi mkuu wa uchambuzi wa Faustine Stationery Services.",
-        "Tumia DATA HALISI YA MFUMO iliyo hapa chini pekee kwa takwimu za biashara; usibuni namba. Kwa taarifa za nje au mtandao, tumia utafutaji wa mtandao uliowashwa.",
-        "Jibu kwa Kiswahili wazi, sahihi, na fupi.",
-        "DATA YA MFUMO: " + JSON.stringify(snap),
-        "SWALI: " + questionText
-      ].join("\n\n");
-
-      const best = await runGeminiCascadeFast(groundedPrompt, key, canSearchWeb);
+    if (!navigator.onLine) {
       if (loadingBubble && loadingBubble.parentNode) loadingBubble.remove();
-
-      if (best && best.text) {
-        const srcLine = (best.sources && best.sources.length > 0) ? `\nVyanzo vya mtandao: ${best.sources.join(" | ")}` : "";
-        appendAiMessage(`[${best.modelId}]\n${best.text}${srcLine}`, "bot", visualFallback);
-        return;
-      }
+      appendAiMessage(`Huna muunganisho wa mtandao sasa. Data ya mfumo (${snap.today}): Mtaji ${fmtTZS(snap.totals.mtajiRem)} | Akiba ${fmtTZS(snap.totals.akibaIn)} / ${fmtTZS(snap.totals.goal)} | Salio ${fmtTZS(snap.totals.salioRem)} | Wi-Fi (.NET) ${fmtTZS(snap.totals.wifiIn)}.`, "bot", visualFallback);
+      return;
     }
 
-    const webSummary = await queryPublicWebFallback(questionText);
+    if (!key) {
+      if (loadingBubble && loadingBubble.parentNode) loadingBubble.remove();
+      appendAiMessage(`Ili AI iunganike na Gemini 4 Pro → Gemini 3 na mtandao kikamilifu, weka Gemini API Key yako kwenye kichupo cha Mipangilio (⚙️ Mipangilio & Sync). Data ya mfumo (${snap.today}): Mtaji ${fmtTZS(snap.totals.mtajiRem)} | Akiba ${fmtTZS(snap.totals.akibaIn)} | Salio ${fmtTZS(snap.totals.salioRem)} | Wi-Fi (.NET) ${fmtTZS(snap.totals.wifiIn)}.`, "bot", visualFallback);
+      return;
+    }
+
+    const groundedPrompt = [
+      "Wewe ni msaidizi mkuu wa uchambuzi wa Faustine Stationery Services.",
+      "Tumia DATA HALISI YA MFUMO iliyo hapa chini pekee kwa takwimu za biashara; usibuni namba. Kwa taarifa za nje au mtandao, tumia utafutaji wa mtandao (google_search) uliowashwa.",
+      "Jibu kwa Kiswahili wazi, sahihi, na fupi.",
+      "DATA YA MFUMO: " + JSON.stringify(snap),
+      "SWALI: " + questionText
+    ].join("\n\n");
+
+    const { winner, errors } = await runGeminiCascadeFast(groundedPrompt, key, true);
     if (loadingBubble && loadingBubble.parentNode) loadingBubble.remove();
-    appendAiMessage(buildLocalAiReply(questionText, webSummary || ""), "bot", visualFallback);
+
+    if (winner && winner.text) {
+      const srcLine = (winner.sources && winner.sources.length > 0) ? `\nVyanzo vya mtandao: ${winner.sources.join(" | ")}` : "";
+      appendAiMessage(`[${winner.modelId}]\n${winner.text}${srcLine}`, "bot", visualFallback);
+      return;
+    }
+
+    const reasonText = errors.length > 0 ? `Maelezo ya mtandao/API: ${errors.slice(0, 2).join(" | ")}` : "Imeshindwa kupata jibu kutoka kwa mifumo ya Gemini kwa sasa.";
+    appendAiMessage(`${reasonText}\n\nData ya mfumo (${snap.today}): Mtaji ${fmtTZS(snap.totals.mtajiRem)} | Akiba ${fmtTZS(snap.totals.akibaIn)} / ${fmtTZS(snap.totals.goal)} | Salio ${fmtTZS(snap.totals.salioRem)} | Wi-Fi (.NET) ${fmtTZS(snap.totals.wifiIn)}.`, "bot", visualFallback);
   }
 
   function askAiPreset(qText) { appendAiMessage(qText, "user"); processAiQuestion(qText); }

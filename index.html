@@ -56,7 +56,16 @@
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); text-align: center;
   }
   .login-box h2 { font-size: 1.15rem; font-weight: 800; color: var(--primary-dark); letter-spacing: -0.3px; margin-top: 4px; }
-  .pass-wrapper { position: relative; margin: 16px 0 12px; }
+  .login-tagline {
+    font-size: 0.79rem; font-weight: 600; color: var(--muted);
+    margin-top: 5px; line-height: 1.45;
+  }
+  .login-pill-sub {
+    display: inline-block; margin-top: 7px; font-size: 0.7rem; font-weight: 800;
+    color: var(--primary); background: #eff6ff; border: 1px solid #bfdbfe;
+    padding: 3px 10px; border-radius: 999px; letter-spacing: 0.3px;
+  }
+  .pass-wrapper { position: relative; margin: 14px 0 12px; }
   .login-input {
     width: 100%; padding: 13px 88px 13px 14px; border: 2px solid var(--border); border-radius: 12px;
     font-size: 1rem; text-align: center; letter-spacing: 0.5px; margin-bottom: 0; outline: none;
@@ -408,6 +417,8 @@
   <div class="login-box">
     <div class="login-logo-wrap" id="loginLogoContainer"></div>
     <h2>FAUSTINE STATIONERY SERVICES</h2>
+    <p class="login-tagline">Mfumo Mahiri wa Mapato, Mifuko 3, Cash-Up &amp; Uchambuzi wa Biashara</p>
+    <span class="login-pill-sub">✨ STATIONERY SERVICE . NET • UBUNGO MSEWE</span>
     <form onsubmit="unlockApp(event)">
       <div class="pass-wrapper">
         <input type="password" id="loginPassword" class="login-input" placeholder="Nenosiri..." autocapitalize="off" autocorrect="off" spellcheck="false" required autofocus>
@@ -900,7 +911,7 @@
 
   <div id="aiMessages" class="ai-messages">
     <div class="ai-msg bot">
-      <div class="ai-msg-text">Habari Faustine! Ninachunguza data zote za mfumo pamoja na kutafuta mtandaoni (google_search) kukupa jibu sahihi na la kina. Uliza swali lolote!</div>
+      <div class="ai-msg-text">Habari Faustine! Ninachunguza data zote za mfumo pamoja na kutafuta mtandaoni (google_search) kwa muda mpana na wigo mpana wa modeli za Gemini (4 Pro, 3 &amp; 2.5) kukupa jibu sahihi na la kina. Uliza swali lolote!</div>
     </div>
   </div>
 
@@ -1164,10 +1175,20 @@
     location: "Ubungo Msewe, Dar es Salaam, Tanzania"
   };
 
+  /* Wigo mpana wa modeli kuanzia Gemini 4 Pro & jamii yake, Gemini 3 & jamii yake, hadi Gemini 2.5 */
   const GEMINI_MODEL_CASCADE = [
+    "gemini-4-pro",
+    "gemini-4-pro-preview",
+    "gemini-4.0-pro",
+    "gemini-4-flash",
+    "gemini-4-flash-lite",
+    "gemini-3-pro-preview",
+    "gemini-3-flash-preview",
+    "gemini-3.0-flash",
+    "gemini-3-flash-lite",
+    "gemini-2.5-pro",
     "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-3-flash-preview"
+    "gemini-2.5-flash-lite"
   ];
 
   const BRAND_SVG = `
@@ -1229,7 +1250,7 @@
     if (!("serviceWorker" in navigator)) return;
     if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") return;
     const swCode = `
-      const CACHE_NAME = 'faustine-stationery-app-v8';
+      const CACHE_NAME = 'faustine-stationery-app-v9';
       self.addEventListener('install', (e) => {
         self.skipWaiting();
         e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([self.location.href]).catch(() => {})));
@@ -1548,6 +1569,7 @@
 
   let charts = {};
   let aiDynamicCharts = [];
+  let aiChatHistory = [];
   let activeModalMonthYm = "";
   let idbInstance = null;
   let activeCategorySelection = "Stationery";
@@ -3129,7 +3151,7 @@
     showToast("🗑️ Data zote zimefutwa.");
   }
 
-  /* ================== AI ENGINE (ALL SYSTEM DATA + WEB SEARCH + DIAGNOSTICS) ================== */
+  /* ================== AI ENGINE (ALL SYSTEM DATA + WEB SEARCH + EXTENDED TIMEOUT) ================== */
   function updateAiModeBadge() {
     const badge = document.getElementById("aiModeBadge");
     if (!badge) return;
@@ -3137,7 +3159,7 @@
     if (!navigator.onLine) {
       badge.textContent = "Offline • Expert Guidance";
     } else if (hasKey) {
-      badge.textContent = "Online • Gemini + Web Search";
+      badge.textContent = "Online • Gemini 4/3/2.5 + Web Search";
     } else {
       badge.textContent = "Weka API Key • Mipangilio";
     }
@@ -3161,9 +3183,12 @@
       textDiv.textContent = stripStarsForAi(text);
       div.appendChild(textDiv);
       if (visualSpec) renderAiVisualBlock(div, visualSpec);
+      aiChatHistory.push({ role: "assistant", content: stripStarsForAi(text) });
     } else {
       div.textContent = text;
+      aiChatHistory.push({ role: "user", content: text });
     }
+    if (aiChatHistory.length > 10) aiChatHistory = aiChatHistory.slice(-10);
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
     return div;
@@ -3267,7 +3292,7 @@
     return `Nimeshindwa kuunganisha moja kwa moja na Gemini Web Search sasa hivi.${errNote}\n\nMuhtasari wa haraka wa mfumo wako (${snap.today}): Mtaji ${fmtTZS(snap.totals.mtajiRem)} | Akiba ${fmtTZS(snap.totals.akibaIn)} | Salio ${fmtTZS(snap.totals.salioRem)} | Wi-Fi ${fmtTZS(snap.totals.wifiIn)} | Miamala ${snap.transactions.length}.`;
   }
 
-  async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 15000) {
+  async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 45000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -3303,7 +3328,7 @@
       return { ok: true, modelId, text, sources };
     } catch (e) {
       clearTimeout(timer);
-      const msg = e?.name === "AbortError" ? "Timeout (mtandao umechelewa)" : (e?.message || "Network error");
+      const msg = e?.name === "AbortError" ? `Timeout (${Math.round(timeoutMs / 1000)}s — mtandao umechelewa)` : (e?.message || "Network error");
       return { ok: false, modelId, error: `${modelId}: ${msg}` };
     }
   }
@@ -3311,11 +3336,11 @@
   async function runGeminiCascadeFast(promptText, apiKey) {
     let lastError = "";
     for (const modelId of GEMINI_MODEL_CASCADE) {
-      const withSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, true, 15000);
+      const withSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, true, 45000);
       if (withSearch && withSearch.ok && withSearch.text) return withSearch;
       if (withSearch?.error) lastError = withSearch.error;
 
-      const withoutSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, false, 12000);
+      const withoutSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, false, 35000);
       if (withoutSearch && withoutSearch.ok && withoutSearch.text) return withoutSearch;
       if (withoutSearch?.error) lastError = withoutSearch.error;
     }
@@ -3443,19 +3468,21 @@
     const visualSpec = wantsVisualOutput(questionText) ? buildPromptDrivenVisualSpec(questionText) : null;
     const key = (db.settings && db.settings.geminiApiKey) ? db.settings.geminiApiKey.trim() : "";
 
-    const loadingBubble = appendAiMessage("Ninachunguza data zote za mfumo na kutafuta mtandaoni...", "bot");
+    const loadingBubble = appendAiMessage("Ninachunguza data zote za mfumo na kutafuta mtandaoni (muda mrefu umewashwa)...", "bot");
     let lastApiError = "";
 
     if (navigator.onLine && key) {
+      const recentTurns = aiChatHistory.slice(-7, -1).map(m => `${m.role === "user" ? "Mtumiaji" : "AI"}: ${m.content}`).join("\n");
       const expertWebPrompt = [
         "Wewe ni mshauri mkuu wa biashara, fedha, na mchambuzi wa data wa mfumo wa FAUSTINE STATIONERY SERVICES & STATIONERY SERVICE . NET.",
         "JUKUMU LAKO:",
-        "1. Chunguza kwa kina DATA ZOTE ZA MFUMO zilizopo hapa chini (mmiliki/boss, mifuko 3, Wi-Fi, miamala yote, stock/low stock, madeni, cash-up, matengenezo, na ripoti za miezi).",
+        "1. Chunguza kwa kina DATA ZOTE ZA MFUMO zilizopo hapa chini (mmiliki/boss, mifuko 3, Wi-Fi, miamala yote, stock/low stock, madeni, cash-up, matengenezo, na ripoti za miezi) pamoja na mwendelezo wa mazungumzo ya karibuni.",
         "2. Tumia utafutaji wa mtandao (google_search) kupata taarifa halisi za sasa na mbinu za kitaalamu zinazofaa muktadha wa Tanzania / Dar es Salaam.",
         "3. Unganisha data halisi za mfumo na maarifa ya mtandao kutoa jibu sahihi, la kitaalamu, na linalojibu swali la mtumiaji moja kwa moja.",
+        recentTurns ? "MAZUNGUMZO YA KARIBUNI:\n" + recentTurns : "",
         "DATA KAMILI ZA MFUMO (JSON):\n" + JSON.stringify(snap),
         "SWALI LA MTUMIAJI: " + questionText
-      ].join("\n\n");
+      ].filter(Boolean).join("\n\n");
 
       const winner = await runGeminiCascadeFast(expertWebPrompt, key);
       if (loadingBubble && loadingBubble.parentNode) loadingBubble.remove();

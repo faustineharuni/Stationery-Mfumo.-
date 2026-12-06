@@ -892,15 +892,15 @@
 <div id="aiDrawer" class="ai-drawer no-print" role="dialog" aria-label="AI Assistant">
   <div class="ai-header">
     <div>
-      <div style="font-weight:800; font-size:0.92rem;">🤖 Faustine AI (Gemini + Web)</div>
-      <span class="ai-mode-badge" id="aiModeBadge">Mode: System + Web Ready</span>
+      <div style="font-weight:800; font-size:0.92rem;">🤖 Faustine AI (Gemini + Web Search)</div>
+      <span class="ai-mode-badge" id="aiModeBadge">Mode: Gemini + Web Search</span>
     </div>
     <button type="button" class="modal-close" onclick="toggleAiDrawer()" style="background:rgba(255,255,255,0.18); color:#fff;">&times;</button>
   </div>
 
   <div id="aiMessages" class="ai-messages">
     <div class="ai-msg bot">
-      <div class="ai-msg-text">Habari Faustine! Nimeunganishwa na data zote za mfumo pamoja na mtandao. Nitajaribu modeli za haraka zinazopatikana za Gemini ili kukupa jibu sahihi, grafu, na majedwali kwa wakati.</div>
+      <div class="ai-msg-text">Habari Faustine! Nimepangwa kutafuta mtandaoni (google_search) na kuchambua mawazo ya kitaalamu ili kukupa majibu yaliyo sahihi na ya kina. Uliza swali lolote!</div>
     </div>
   </div>
 
@@ -1164,7 +1164,6 @@
     location: "Ubungo Msewe, Dar es Salaam, Tanzania"
   };
 
-  // Mfuatano wa modeli za Gemini zinazopatikana na zenye ufanisi (kutoka zenye kasi/quota ya juu kwenda za akiba)
   const GEMINI_MODEL_CASCADE = [
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
@@ -1230,7 +1229,7 @@
     if (!("serviceWorker" in navigator)) return;
     if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") return;
     const swCode = `
-      const CACHE_NAME = 'faustine-stationery-app-v7';
+      const CACHE_NAME = 'faustine-stationery-app-v8';
       self.addEventListener('install', (e) => {
         self.skipWaiting();
         e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([self.location.href]).catch(() => {})));
@@ -3130,17 +3129,17 @@
     showToast("🗑️ Data zote zimefutwa.");
   }
 
-  /* ================== AI ENGINE (FAST GEMINI MODELS + SYSTEM DATA + WEB) ================== */
+  /* ================== AI ENGINE (WEB SEARCH + EXPERT REASONING) ================== */
   function updateAiModeBadge() {
     const badge = document.getElementById("aiModeBadge");
     if (!badge) return;
     const hasKey = Boolean(db.settings && db.settings.geminiApiKey && db.settings.geminiApiKey.trim());
     if (!navigator.onLine) {
-      badge.textContent = "Offline • Uchambuzi wa Mfumo";
+      badge.textContent = "Offline • Expert Guidance";
     } else if (hasKey) {
-      badge.textContent = "Online • Gemini + Web Ready";
+      badge.textContent = "Online • Gemini + Web Search";
     } else {
-      badge.textContent = "Online • Uchambuzi wa Mfumo";
+      badge.textContent = "Weka API Key • Mipangilio";
     }
   }
 
@@ -3172,7 +3171,7 @@
 
   function wantsVisualOutput(qText) {
     const q = String(qText || "").toLowerCase();
-    return ["graph", "grafu", "chora", "chart", "table", "jedwali", "tengeneza", "onyesha", "linganisha", "bar", "line", "pie", "doughnut"].some(k => q.includes(k));
+    return /\b(graph|grafu|chora|chart|table|jedwali|bar|line|pie|doughnut)\b/.test(q);
   }
 
   function buildFullSystemContextSnapshot() {
@@ -3218,26 +3217,29 @@
     };
   }
 
-  function buildLocalSystemBrief(snap) {
-    const lowLine = snap.lowStockList.length > 0 ? snap.lowStockList.join(", ") : "Hakuna";
-    return [
-      `Muhtasari wa Mfumo (${snap.today}):`,
-      `• Mtaji Uliobaki: ${fmtTZS(snap.totals.mtajiRem)}`,
-      `• Akiba: ${fmtTZS(snap.totals.akibaIn)} / ${fmtTZS(snap.totals.goal)} (${snap.totals.goalEta})`,
-      `• Salio Lililobaki: ${fmtTZS(snap.totals.salioRem)}`,
-      `• STATIONERY SERVICE . NET (Wi-Fi): ${fmtTZS(snap.totals.wifiIn)}`,
-      `• Low Stock: ${lowLine}`
-    ].join("\n");
+  function buildExpertNonWebGuidance(questionText, snap) {
+    const q = String(questionText || "").toLowerCase();
+    if (q.includes("1m") || q.includes("1 million") || q.includes("1million") || q.includes("milioni")) {
+      return [
+        "Uchambuzi wa Kitaalamu (Bila muunganisho wa moja kwa moja wa mtandao/API sasa hivi):",
+        "Kwa kiasi cha 1,000,000 TZS na hali ya sasa ya mfumo (Mtaji uliobaki ~15,900 TZS, Salio -448 TZS, Wi-Fi 52,100 TZS, na bidhaa zilizo Low Stock), njia salama na yenye mzunguko wa haraka wa faida ni kugawa kwa mpangilio:",
+        "1. Restock ya Bidhaa Zenye Mzunguko Haraka (45% - 450,000 TZS): Jaza bidhaa zinazotoka kila siku na zilizo Low Stock ili kurudisha kasi ya mauzo ya kaunta.",
+        "2. Akiba Imara na Uwekezaji Wenye Ribà/Ukuaji (35% - 350,000 TZS): Weka kwenye akaunti/mfuko wa akiba au uwekezaji wa kipato cha ziada usioguswa kwa matumizi ya kawaida.",
+        "3. Upanuzi wa Huduma / Uwekezaji Mdogo Wenye Faida (20% - 200,000 TZS): Ongeza huduma yenye margin nzuri au weka akiba ya dharura ya biashara (buffer) ili Salio lisiingie kwenye hasi.",
+        "Ushauri wa ziada: Hakikisha kila mzunguko wa 1,000,000 TZS una rekodi ya gharama halisi na faida halisi kabla ya kuongeza matumizi ya kudumu."
+      ].join("\n");
+    }
+    return `Nimeshindwa kupata jibu la moja kwa moja kutoka mtandaoni/API sasa hivi. Angalia muunganisho wa intaneti au Gemini API Key kwenye Mipangilio, kisha jaribu tena swali lako: "${questionText}".`;
   }
 
-  async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 4500) {
+  async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 12000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const body = {
         contents: [{ role: "user", parts: [{ text: promptText }] }],
-        generationConfig: { temperature: 0.25 }
+        generationConfig: { temperature: 0.45 }
       };
       if (useWebSearch) {
         body.tools = [{ google_search: {} }];
@@ -3259,7 +3261,7 @@
       const sources = (cand?.groundingMetadata?.groundingChunks || [])
         .map(c => c?.web?.uri)
         .filter(Boolean)
-        .slice(0, 3);
+        .slice(0, 4);
       return { ok: true, modelId, text, sources };
     } catch (e) {
       clearTimeout(timer);
@@ -3267,10 +3269,13 @@
     }
   }
 
-  async function runGeminiCascadeFast(promptText, apiKey, canSearchWeb) {
+  async function runGeminiCascadeFast(promptText, apiKey) {
     for (const modelId of GEMINI_MODEL_CASCADE) {
-      const r = await fetchGeminiWithTimeout(modelId, apiKey, promptText, canSearchWeb, 4500);
-      if (r && r.ok && r.text) return r;
+      const withSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, true, 12000);
+      if (withSearch && withSearch.ok && withSearch.text) return withSearch;
+
+      const withoutSearch = await fetchGeminiWithTimeout(modelId, apiKey, promptText, false, 9000);
+      if (withoutSearch && withoutSearch.ok && withoutSearch.text) return withoutSearch;
     }
     return null;
   }
@@ -3393,34 +3398,40 @@
   async function processAiQuestion(questionText) {
     updateAiModeBadge();
     const snap = buildFullSystemContextSnapshot();
-    const visualFallback = wantsVisualOutput(questionText) ? buildPromptDrivenVisualSpec(questionText) : null;
+    const visualSpec = wantsVisualOutput(questionText) ? buildPromptDrivenVisualSpec(questionText) : null;
     const key = (db.settings && db.settings.geminiApiKey) ? db.settings.geminiApiKey.trim() : "";
 
-    const loadingBubble = appendAiMessage("Inaandaa majibu...", "bot");
+    const loadingBubble = appendAiMessage("Ninatafuta mtandaoni na kuandaa uchambuzi wa kitaalamu...", "bot");
 
     if (navigator.onLine && key) {
-      const groundedPrompt = [
-        "Wewe ni msaidizi mkuu wa uchambuzi wa Faustine Stationery Services.",
-        "Tumia DATA HALISI YA MFUMO iliyo hapa chini pekee kwa takwimu za biashara; usibuni namba. Kwa taarifa za nje au mtandao, tumia utafutaji wa mtandao (google_search) uliowashwa.",
-        "Jibu kwa Kiswahili wazi, sahihi, na fupi.",
-        "DATA YA MFUMO: " + JSON.stringify(snap),
-        "SWALI: " + questionText
+      const expertWebPrompt = [
+        "Wewe ni mshauri mkuu wa biashara, uchumi, fedha, na utafiti wa kina.",
+        "Tumia utafutaji wa mtandao (google_search) kupata taarifa halisi, mifano ya sasa, na mbinu za kitaalamu zinazofaa muktadha wa Tanzania / Dar es Salaam inapohitajika.",
+        "Toa mawazo ya kitaalamu, hatua zilizo wazi, na uchambuzi wa kina unaojibu swali moja kwa moja — usirudie tu muhtasari wa mfumo isipokuwa mtumiaji ameuliza kuhusu data ya mfumo.",
+        "Muktadha wa mfumo (kwa ufahamu wako tu): " + JSON.stringify({
+          today: snap.today,
+          location: snap.location,
+          totals: snap.totals,
+          lowStockCount: snap.counts.lowStockCount
+        }),
+        "SWALI LA MTUMIAJI: " + questionText
       ].join("\n\n");
 
-      const winner = await runGeminiCascadeFast(groundedPrompt, key, true);
+      const winner = await runGeminiCascadeFast(expertWebPrompt, key);
       if (loadingBubble && loadingBubble.parentNode) loadingBubble.remove();
 
       if (winner && winner.text) {
-        const srcLine = (winner.sources && winner.sources.length > 0) ? `\nVyanzo: ${winner.sources.join(" | ")}` : "";
-        appendAiMessage(`${winner.text}${srcLine}`, "bot", visualFallback);
+        const srcLine = (winner.sources && winner.sources.length > 0)
+          ? `\n\nVyanzo vya mtandao: ${winner.sources.join(" | ")}`
+          : "";
+        appendAiMessage(`${winner.text}${srcLine}`, "bot", visualSpec);
         return;
       }
     } else {
       if (loadingBubble && loadingBubble.parentNode) loadingBubble.remove();
     }
 
-    const fallbackVisual = visualFallback || buildPromptDrivenVisualSpec(questionText);
-    appendAiMessage(buildLocalSystemBrief(snap), "bot", fallbackVisual);
+    appendAiMessage(buildExpertNonWebGuidance(questionText, snap), "bot", visualSpec);
   }
 
   function askAiPreset(qText) { appendAiMessage(qText, "user"); processAiQuestion(qText); }

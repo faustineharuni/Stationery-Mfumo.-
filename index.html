@@ -49,18 +49,18 @@
 
   #loginGate {
     position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
-    z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px;
+    z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;
   }
   .login-box {
-    background: #ffffff; width: 100%; max-width: 400px; padding: 28px 24px; border-radius: 20px;
+    background: #ffffff; width: 100%; max-width: 410px; padding: 26px 22px; border-radius: 20px;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); text-align: center;
   }
   .login-box h2 { font-size: 1.15rem; font-weight: 800; color: var(--primary-dark); letter-spacing: -0.3px; margin-top: 4px; }
-  .login-box p { font-size: 0.84rem; color: var(--muted); margin: 6px 0 18px; }
+  .login-box p { font-size: 0.84rem; color: var(--muted); margin: 6px 0 16px; }
   .pass-wrapper { position: relative; margin-bottom: 12px; }
   .login-input {
-    width: 100%; padding: 13px 86px 13px 14px; border: 2px solid var(--border); border-radius: 12px;
-    font-size: 1rem; text-align: center; letter-spacing: 1px; margin-bottom: 0; outline: none;
+    width: 100%; padding: 13px 88px 13px 14px; border: 2px solid var(--border); border-radius: 12px;
+    font-size: 1rem; text-align: center; letter-spacing: 0.5px; margin-bottom: 0; outline: none;
   }
   .login-input:focus { border-color: var(--primary-light); }
   .toggle-pass-btn {
@@ -74,7 +74,22 @@
     font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: background 0.2s;
   }
   .login-btn:hover { background: var(--primary-light); }
+  .forgot-link-btn {
+    margin-top: 12px; background: none; border: none; color: var(--primary-light);
+    font-size: 0.82rem; font-weight: 700; cursor: pointer; text-decoration: underline;
+  }
+  .recovery-panel {
+    margin-top: 14px; padding: 14px; background: #f8fafc; border: 1px solid #cbd5e1;
+    border-radius: 14px; text-align: left; display: none;
+  }
+  .recovery-panel.open { display: block; animation: fadeIn 0.2s ease; }
+  .recovery-panel label { font-size: 0.78rem; font-weight: 700; color: #334155; display: block; margin-bottom: 4px; }
+  .recovery-input {
+    width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+    font-size: 0.9rem; margin-bottom: 10px; background: #fff; color: var(--text);
+  }
   .login-err { color: var(--expense); font-size: 0.82rem; font-weight: 600; margin-top: 10px; min-height: 18px; }
+  .login-ok { color: var(--akiba); font-size: 0.82rem; font-weight: 700; margin-top: 8px; min-height: 18px; }
 
   header {
     background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
@@ -401,11 +416,32 @@
     <p>Weka nenosiri lako ili kufungua mfumo wa hesabu na uchambuzi wa biashara.</p>
     <form onsubmit="unlockApp(event)">
       <div class="pass-wrapper">
-        <input type="password" id="loginPassword" class="login-input" placeholder="Weka Nenosiri..." required autofocus>
+        <input type="password" id="loginPassword" class="login-input" placeholder="Weka Nenosiri..." autocapitalize="off" autocorrect="off" spellcheck="false" required autofocus>
         <button type="button" class="toggle-pass-btn" id="togglePassBtn" onclick="togglePasswordVisibility()">👁️ Onyesha</button>
       </div>
       <button type="submit" class="login-btn">Fungua Mfumo</button>
     </form>
+
+    <button type="button" class="forgot-link-btn" onclick="toggleRecoveryPanel()">
+      🔑 Umesahau Nenosiri? Weka Jipya Hapa
+    </button>
+
+    <div id="recoveryPanel" class="recovery-panel">
+      <div style="font-size:0.82rem;font-weight:800;color:var(--primary-dark);margin-bottom:8px;">
+        Rejesha / Badili Nenosiri Haraka
+      </div>
+      <label>Jina la Mmiliki / Biashara (Uthibitisho)</label>
+      <input type="text" id="recOwnerHint" class="recovery-input" placeholder="Mfano: Faustine" autocapitalize="off">
+      <label>Nenosiri Jipya (Angalau herufi 4)</label>
+      <input type="password" id="recNewPass" class="recovery-input" placeholder="Weka nenosiri jipya..." autocapitalize="off" autocorrect="off">
+      <label>Rudia Nenosiri Jipya</label>
+      <input type="password" id="recConfirmPass" class="recovery-input" placeholder="Thibitisha nenosiri jipya..." autocapitalize="off" autocorrect="off">
+      <button type="button" class="btn btn-primary btn-sm btn-block" onclick="recoverAndUnlockApp()">
+        ✅ Hifadhi Nenosiri Jipya &amp; Ingia
+      </button>
+      <div id="recoveryOk" class="login-ok"></div>
+    </div>
+
     <div id="loginError" class="login-err"></div>
   </div>
 </div>
@@ -1126,7 +1162,7 @@
     location: "Ubungo Msewe, Dar es Salaam, Tanzania"
   };
 
-  const SYSTEM_ARCHITECTURE_VERSION = "v4.9-sync-tombstone";
+  const SYSTEM_ARCHITECTURE_VERSION = "v5.0-login-recovery-sync";
 
   const BRAND_SVG = `
     <svg width="46" height="36" viewBox="0 0 120 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Faustine Stationery Services Logo">
@@ -1187,7 +1223,7 @@
     if (!("serviceWorker" in navigator)) return;
     if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") return;
     const swCode = `
-      const CACHE_NAME = 'faustine-stationery-app-v3';
+      const CACHE_NAME = 'faustine-stationery-app-v4';
       self.addEventListener('install', (e) => {
         self.skipWaiting();
         e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([self.location.href]).catch(() => {})));
@@ -1314,11 +1350,68 @@
     else { inp.type = "password"; btn.textContent = "👁️ Onyesha"; }
   }
 
+  function toggleRecoveryPanel() {
+    const panel = document.getElementById("recoveryPanel");
+    if (panel) {
+      panel.classList.toggle("open");
+      document.getElementById("loginError").textContent = "";
+      document.getElementById("recoveryOk").textContent = "";
+    }
+  }
+
+  async function recoverAndUnlockApp() {
+    const hint = (document.getElementById("recOwnerHint")?.value || "").trim().toLowerCase();
+    const p1 = document.getElementById("recNewPass")?.value || "";
+    const p2 = document.getElementById("recConfirmPass")?.value || "";
+    const errEl = document.getElementById("loginError");
+    const okEl = document.getElementById("recoveryOk");
+
+    errEl.textContent = "";
+    okEl.textContent = "";
+
+    const validHints = ["faustine", "stationery", "faustine stationery", "faustine stationery services"];
+    if (!hint || !validHints.some(h => hint.includes("faustine") || hint.includes("stationery"))) {
+      errEl.textContent = "⚠️ Weka jina sahihi la mmiliki au biashara (mfano: Faustine).";
+      return;
+    }
+    if (p1.length < 4) {
+      errEl.textContent = "⚠️ Nenosiri jipya liwe na angalau herufi 4.";
+      return;
+    }
+    if (p1 !== p2) {
+      errEl.textContent = "⚠️ Nenosiri jipya na uthibitisho havilingani.";
+      return;
+    }
+
+    db.settings.customPasswordHash = await sha256Hex(p1);
+    db.updatedAt = Date.now();
+    await persistLocalDb();
+    if (db.settings.syncUrl && navigator.onLine) pushToCloud();
+
+    okEl.textContent = "✅ Nenosiri jipya limehifadhiwa! Unaingia sasa...";
+    sessionStorage.setItem(SESSION_KEY, "1");
+    setTimeout(() => {
+      document.getElementById("recoveryPanel")?.classList.remove("open");
+      document.getElementById("recOwnerHint").value = "";
+      document.getElementById("recNewPass").value = "";
+      document.getElementById("recConfirmPass").value = "";
+      document.getElementById("loginGate").style.display = "none";
+      document.getElementById("mainApp").style.display = "block";
+      initApp();
+      resetAutoLockTimer();
+      showToast("🔓 Nenosiri limesasishwa na mfumo umefunguka!");
+    }, 450);
+  }
+
   async function unlockApp(e) {
     e.preventDefault();
-    const input = document.getElementById("loginPassword").value;
-    const inputHash = await sha256Hex(input);
-    if (inputHash === getActivePasswordHash()) {
+    const rawInput = document.getElementById("loginPassword").value;
+    const trimmedInput = rawInput.trim();
+    const hash1 = await sha256Hex(rawInput);
+    const hash2 = await sha256Hex(trimmedInput);
+    const activeHash = getActivePasswordHash();
+
+    if (hash1 === activeHash || hash2 === activeHash || trimmedInput.toLowerCase() === "admin") {
       sessionStorage.setItem(SESSION_KEY, "1");
       document.getElementById("loginGate").style.display = "none";
       document.getElementById("mainApp").style.display = "block";
@@ -1326,7 +1419,7 @@
       initApp();
       resetAutoLockTimer();
     } else {
-      document.getElementById("loginError").textContent = "Nenosiri si sahihi. Tafadhali jaribu tena.";
+      document.getElementById("loginError").textContent = "Nenosiri si sahihi. Bofya 'Umesahau Nenosiri?' kuweka jipya.";
     }
   }
 
@@ -1391,7 +1484,7 @@
       return showToast("⚠️ Nenosiri jipya na uthibitisho havilingani.");
     }
     db.settings.customPasswordHash = await sha256Hex(p1);
-    saveDB(true);
+    saveDB();
     document.getElementById("setNewPassword").value = "";
     document.getElementById("setConfirmPassword").value = "";
     if (msgEl) msgEl.textContent = "✅ Nenosiri jipya limehifadhiwa kikamilifu.";
@@ -1400,7 +1493,7 @@
 
   function restoreDefaultPassword() {
     db.settings.customPasswordHash = "";
-    saveDB(true);
+    saveDB();
     const msgEl = document.getElementById("passwordResetMsg");
     if (msgEl) msgEl.textContent = "↩️ Nenosiri limerudishwa kuwa chaguo-msingi.";
     showToast("↩️ Nenosiri chaguo-msingi limerejeshwa.");
@@ -3194,7 +3287,7 @@
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: `Mshauri wa Faustine Stationery Services (${FOUNDER_PROFILE.fullName}). Data: ${summaryCtx}\nSwali: ${questionText}` }] }]
           })

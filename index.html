@@ -841,7 +841,7 @@
       </div>
 
       <div class="card">
-        <div class="card-title" style="margin-bottom:10px;">🖼️ Logo ya Biashara, Mawasiliano &amp; Gemini 4 Pro → 3 AI</div>
+        <div class="card-title" style="margin-bottom:10px;">🖼️ Logo ya Biashara, Mawasiliano &amp; Gemini AI</div>
         <div class="row-inputs" style="margin-bottom:8px;">
           <div>
             <label>Eneo (Location kwenye Ripoti)</label>
@@ -863,7 +863,7 @@
           <button type="button" class="btn btn-outline btn-sm" onclick="resetCustomLogo()">↩️ Logo Chaguo-Msingi</button>
         </div>
 
-        <label>Gemini API Key (Kwa Gemini 4 Pro → Gemini 3 + Mtandao)</label>
+        <label>Gemini API Key (Kwa Gemini AI + Mtandao)</label>
         <input type="password" id="setGeminiKey" placeholder="AIzaSy...">
         <button type="button" class="btn btn-primary btn-sm" onclick="saveGeminiKey()">Hifadhi Gemini API Key</button>
         <div id="geminiKeyStatus" style="font-size:0.78rem; color:var(--muted); margin-top:6px;"></div>
@@ -885,14 +885,14 @@
 </div>
 
 <!-- AI ASSISTANT -->
-<button type="button" class="ai-fab no-print" onclick="toggleAiDrawer()" title="Fungua AI Assistant (Gemini 4 Pro → 3 + Mtandao)">
+<button type="button" class="ai-fab no-print" onclick="toggleAiDrawer()" title="Fungua AI Assistant (Gemini AI + Mtandao)">
   🤖 AI Assistant
 </button>
 
 <div id="aiDrawer" class="ai-drawer no-print" role="dialog" aria-label="AI Assistant">
   <div class="ai-header">
     <div>
-      <div style="font-weight:800; font-size:0.92rem;">🤖 Faustine AI (Gemini 4 Pro → 3)</div>
+      <div style="font-weight:800; font-size:0.92rem;">🤖 Faustine AI (Gemini + Web)</div>
       <span class="ai-mode-badge" id="aiModeBadge">Mode: System + Web Ready</span>
     </div>
     <button type="button" class="modal-close" onclick="toggleAiDrawer()" style="background:rgba(255,255,255,0.18); color:#fff;">&times;</button>
@@ -900,7 +900,7 @@
 
   <div id="aiMessages" class="ai-messages">
     <div class="ai-msg bot">
-      <div class="ai-msg-text">Habari Faustine! Nimeunganishwa na data zote za mfumo pamoja na mtandao. Nitajaribu mfululizo kuanzia Gemini 4 Pro kushuka hadi Gemini 3 kwa sekunde chache ili kukupa jibu sahihi zaidi.</div>
+      <div class="ai-msg-text">Habari Faustine! Nimeunganishwa na data zote za mfumo pamoja na mtandao. Nitajaribu modeli za haraka zinazopatikana za Gemini ili kukupa jibu sahihi, grafu, na majedwali kwa wakati.</div>
     </div>
   </div>
 
@@ -1164,10 +1164,10 @@
     location: "Ubungo Msewe, Dar es Salaam, Tanzania"
   };
 
+  // Mfuatano wa modeli za Gemini zinazopatikana na zenye ufanisi (kutoka zenye kasi/quota ya juu kwenda za akiba)
   const GEMINI_MODEL_CASCADE = [
-    "gemini-4-pro",
-    "gemini-3.1-pro-preview",
-    "gemini-3-pro-preview",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
     "gemini-3-flash-preview"
   ];
 
@@ -1230,7 +1230,7 @@
     if (!("serviceWorker" in navigator)) return;
     if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") return;
     const swCode = `
-      const CACHE_NAME = 'faustine-stationery-app-v6';
+      const CACHE_NAME = 'faustine-stationery-app-v7';
       self.addEventListener('install', (e) => {
         self.skipWaiting();
         e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([self.location.href]).catch(() => {})));
@@ -3130,17 +3130,17 @@
     showToast("🗑️ Data zote zimefutwa.");
   }
 
-  /* ================== AI ENGINE (GEMINI 4 PRO -> GEMINI 3 + SYSTEM DATA + WEB) ================== */
+  /* ================== AI ENGINE (FAST GEMINI MODELS + SYSTEM DATA + WEB) ================== */
   function updateAiModeBadge() {
     const badge = document.getElementById("aiModeBadge");
     if (!badge) return;
     const hasKey = Boolean(db.settings && db.settings.geminiApiKey && db.settings.geminiApiKey.trim());
     if (!navigator.onLine) {
-      badge.textContent = "Offline — Hakuna Mtandao";
+      badge.textContent = "Offline • Uchambuzi wa Mfumo";
     } else if (hasKey) {
-      badge.textContent = "Online • Gemini 4 Pro→3 + Web";
+      badge.textContent = "Online • Gemini + Web Ready";
     } else {
-      badge.textContent = "Online • Weka Gemini API Key";
+      badge.textContent = "Online • Uchambuzi wa Mfumo";
     }
   }
 
@@ -3218,6 +3218,18 @@
     };
   }
 
+  function buildLocalSystemBrief(snap) {
+    const lowLine = snap.lowStockList.length > 0 ? snap.lowStockList.join(", ") : "Hakuna";
+    return [
+      `Muhtasari wa Mfumo (${snap.today}):`,
+      `• Mtaji Uliobaki: ${fmtTZS(snap.totals.mtajiRem)}`,
+      `• Akiba: ${fmtTZS(snap.totals.akibaIn)} / ${fmtTZS(snap.totals.goal)} (${snap.totals.goalEta})`,
+      `• Salio Lililobaki: ${fmtTZS(snap.totals.salioRem)}`,
+      `• STATIONERY SERVICE . NET (Wi-Fi): ${fmtTZS(snap.totals.wifiIn)}`,
+      `• Low Stock: ${lowLine}`
+    ].join("\n");
+  }
+
   async function fetchGeminiWithTimeout(modelId, apiKey, promptText, useWebSearch, timeoutMs = 4500) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -3239,12 +3251,11 @@
       clearTimeout(timer);
       const rawJson = await res.json().catch(() => null);
       if (!res.ok) {
-        const apiErrMsg = rawJson?.error?.message || `HTTP ${res.status}`;
-        return { ok: false, modelId, error: apiErrMsg };
+        return { ok: false, modelId };
       }
       const cand = rawJson?.candidates?.[0];
       const text = cand?.content?.parts?.map(part => part.text || "").join("").trim();
-      if (!text) return { ok: false, modelId, error: "Jibu tupu" };
+      if (!text) return { ok: false, modelId };
       const sources = (cand?.groundingMetadata?.groundingChunks || [])
         .map(c => c?.web?.uri)
         .filter(Boolean)
@@ -3252,28 +3263,16 @@
       return { ok: true, modelId, text, sources };
     } catch (e) {
       clearTimeout(timer);
-      return { ok: false, modelId, error: e.name === "AbortError" ? "Timeout" : (e.message || "Network error") };
+      return { ok: false, modelId };
     }
   }
 
   async function runGeminiCascadeFast(promptText, apiKey, canSearchWeb) {
-    // Runs top models in fast waves (Gemini 4 Pro -> Gemini 3.1/3 Pro -> Gemini 3 Flash) within seconds
-    const errors = [];
-    const wave1 = await Promise.all([
-      fetchGeminiWithTimeout(GEMINI_MODEL_CASCADE[0], apiKey, promptText, canSearchWeb, 4500),
-      fetchGeminiWithTimeout(GEMINI_MODEL_CASCADE[1], apiKey, promptText, canSearchWeb, 4500)
-    ]);
-    wave1.forEach(r => { if (r && !r.ok) errors.push(`${r.modelId}: ${r.error}`); });
-    const bestWave1 = wave1.find(r => r && r.ok && r.text);
-    if (bestWave1) return { winner: bestWave1, errors };
-
-    const wave2 = await Promise.all([
-      fetchGeminiWithTimeout(GEMINI_MODEL_CASCADE[2], apiKey, promptText, canSearchWeb, 4500),
-      fetchGeminiWithTimeout(GEMINI_MODEL_CASCADE[3], apiKey, promptText, canSearchWeb, 4500)
-    ]);
-    wave2.forEach(r => { if (r && !r.ok) errors.push(`${r.modelId}: ${r.error}`); });
-    const bestWave2 = wave2.find(r => r && r.ok && r.text);
-    return { winner: bestWave2 || null, errors };
+    for (const modelId of GEMINI_MODEL_CASCADE) {
+      const r = await fetchGeminiWithTimeout(modelId, apiKey, promptText, canSearchWeb, 4500);
+      if (r && r.ok && r.text) return r;
+    }
+    return null;
   }
 
   function buildPromptDrivenVisualSpec(rawQuestion) {
@@ -3397,39 +3396,31 @@
     const visualFallback = wantsVisualOutput(questionText) ? buildPromptDrivenVisualSpec(questionText) : null;
     const key = (db.settings && db.settings.geminiApiKey) ? db.settings.geminiApiKey.trim() : "";
 
-    const loadingBubble = appendAiMessage("Inajaribu Gemini 4 Pro → Gemini 3 + Mtandao...", "bot");
+    const loadingBubble = appendAiMessage("Inaandaa majibu...", "bot");
 
-    if (!navigator.onLine) {
+    if (navigator.onLine && key) {
+      const groundedPrompt = [
+        "Wewe ni msaidizi mkuu wa uchambuzi wa Faustine Stationery Services.",
+        "Tumia DATA HALISI YA MFUMO iliyo hapa chini pekee kwa takwimu za biashara; usibuni namba. Kwa taarifa za nje au mtandao, tumia utafutaji wa mtandao (google_search) uliowashwa.",
+        "Jibu kwa Kiswahili wazi, sahihi, na fupi.",
+        "DATA YA MFUMO: " + JSON.stringify(snap),
+        "SWALI: " + questionText
+      ].join("\n\n");
+
+      const winner = await runGeminiCascadeFast(groundedPrompt, key, true);
       if (loadingBubble && loadingBubble.parentNode) loadingBubble.remove();
-      appendAiMessage(`Huna muunganisho wa mtandao sasa. Data ya mfumo (${snap.today}): Mtaji ${fmtTZS(snap.totals.mtajiRem)} | Akiba ${fmtTZS(snap.totals.akibaIn)} / ${fmtTZS(snap.totals.goal)} | Salio ${fmtTZS(snap.totals.salioRem)} | Wi-Fi (.NET) ${fmtTZS(snap.totals.wifiIn)}.`, "bot", visualFallback);
-      return;
-    }
 
-    if (!key) {
+      if (winner && winner.text) {
+        const srcLine = (winner.sources && winner.sources.length > 0) ? `\nVyanzo: ${winner.sources.join(" | ")}` : "";
+        appendAiMessage(`${winner.text}${srcLine}`, "bot", visualFallback);
+        return;
+      }
+    } else {
       if (loadingBubble && loadingBubble.parentNode) loadingBubble.remove();
-      appendAiMessage(`Ili AI iunganike na Gemini 4 Pro → Gemini 3 na mtandao kikamilifu, weka Gemini API Key yako kwenye kichupo cha Mipangilio (⚙️ Mipangilio & Sync). Data ya mfumo (${snap.today}): Mtaji ${fmtTZS(snap.totals.mtajiRem)} | Akiba ${fmtTZS(snap.totals.akibaIn)} | Salio ${fmtTZS(snap.totals.salioRem)} | Wi-Fi (.NET) ${fmtTZS(snap.totals.wifiIn)}.`, "bot", visualFallback);
-      return;
     }
 
-    const groundedPrompt = [
-      "Wewe ni msaidizi mkuu wa uchambuzi wa Faustine Stationery Services.",
-      "Tumia DATA HALISI YA MFUMO iliyo hapa chini pekee kwa takwimu za biashara; usibuni namba. Kwa taarifa za nje au mtandao, tumia utafutaji wa mtandao (google_search) uliowashwa.",
-      "Jibu kwa Kiswahili wazi, sahihi, na fupi.",
-      "DATA YA MFUMO: " + JSON.stringify(snap),
-      "SWALI: " + questionText
-    ].join("\n\n");
-
-    const { winner, errors } = await runGeminiCascadeFast(groundedPrompt, key, true);
-    if (loadingBubble && loadingBubble.parentNode) loadingBubble.remove();
-
-    if (winner && winner.text) {
-      const srcLine = (winner.sources && winner.sources.length > 0) ? `\nVyanzo vya mtandao: ${winner.sources.join(" | ")}` : "";
-      appendAiMessage(`[${winner.modelId}]\n${winner.text}${srcLine}`, "bot", visualFallback);
-      return;
-    }
-
-    const reasonText = errors.length > 0 ? `Maelezo ya mtandao/API: ${errors.slice(0, 2).join(" | ")}` : "Imeshindwa kupata jibu kutoka kwa mifumo ya Gemini kwa sasa.";
-    appendAiMessage(`${reasonText}\n\nData ya mfumo (${snap.today}): Mtaji ${fmtTZS(snap.totals.mtajiRem)} | Akiba ${fmtTZS(snap.totals.akibaIn)} / ${fmtTZS(snap.totals.goal)} | Salio ${fmtTZS(snap.totals.salioRem)} | Wi-Fi (.NET) ${fmtTZS(snap.totals.wifiIn)}.`, "bot", visualFallback);
+    const fallbackVisual = visualFallback || buildPromptDrivenVisualSpec(questionText);
+    appendAiMessage(buildLocalSystemBrief(snap), "bot", fallbackVisual);
   }
 
   function askAiPreset(qText) { appendAiMessage(qText, "user"); processAiQuestion(qText); }

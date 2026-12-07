@@ -1,6 +1,3 @@
-
-index-v2 FINALING.html
-100%
 <!DOCTYPE html>
 <html lang="sw">
 <head>
@@ -1156,6 +1153,13 @@ index-v2 FINALING.html
   }
   function getTodayStr() {
     return toLocalDateStr(new Date());
+  }
+  function getFullTodayBadgeText(dateObj = new Date()) {
+    const weekday = getWeekdaySwahili(dateObj);
+    const dayNum = dateObj.getDate();
+    const monthName = MONTH_NAMES_SW[dateObj.getMonth()] || "";
+    const yearNum = dateObj.getFullYear();
+    return `${weekday}, ${dayNum} ${monthName} ${yearNum}`;
   }
   function getMonthKey(dateStr) {
     return String(dateStr || "").slice(0, 7);
@@ -3583,8 +3587,9 @@ Swali la mtumiaji: ${userQuestion}`;
   function initApp() {
     loadDB();
     renderBrandLogos();
-    const today = getTodayStr();
-    document.getElementById("todayBadge").textContent = "📅 " + today;
+    const nowObj = new Date();
+    const today = toLocalDateStr(nowObj);
+    document.getElementById("todayBadge").textContent = "📅 " + getFullTodayBadgeText(nowObj);
     document.getElementById("incDate").value = today;
     document.getElementById("expDate").value = today;
     document.getElementById("recDate").value = today;
@@ -3623,4 +3628,3 @@ Swali la mtumiaji: ${userQuestion}`;
 </script>
 </body>
 </html>
-Page 1 of 9

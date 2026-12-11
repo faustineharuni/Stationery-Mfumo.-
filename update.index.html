@@ -925,10 +925,19 @@
           <button type="button" class="btn btn-outline btn-sm" onclick="resetCustomLogo()">↩️ Logo Chaguo-Msingi</button>
         </div>
 
-        <label>Gemini API Key (Hiari — kwa Hybrid AI)</label>
+        <label>Gemini API Key (Provider ya kwanza)</label>
         <input type="password" id="setGeminiKey" placeholder="AIzaSy...">
-        <button type="button" class="btn btn-primary btn-sm" onclick="saveGeminiKey()">Hifadhi Gemini API Key</button>
+        <label>OpenRouter API Key (Fallback)</label>
+        <input type="password" id="setOpenRouterKey" placeholder="sk-or-...">
+        <label>OpenRouter Model (hiari)</label>
+        <input type="text" id="setOpenRouterModel" placeholder="openai/gpt-4o-mini">
+        <label>Groq API Key (Fallback)</label>
+        <input type="password" id="setGroqKey" placeholder="gsk_...">
+        <label>Groq Model (hiari)</label>
+        <input type="text" id="setGroqModel" placeholder="llama-3.3-70b-versatile">
+        <button type="button" class="btn btn-primary btn-sm" onclick="saveGeminiKey()">Hifadhi Mipangilio Yote ya AI</button>
         <div id="geminiKeyStatus" style="font-size:0.78rem; color:var(--muted); margin-top:6px;"></div>
+        <p style="font-size:0.76rem;color:var(--muted);margin-top:8px;">Weka API keys zako mwenyewe. Mfumo utajaribu Gemini kwanza, kisha OpenRouter na Groq. Provider nyingine haitatumika bila key yake.</p>
       </div>
 
       <div class="card">
@@ -1446,18 +1455,21 @@
     }
   }
 
-  function unlockApp(e) {
+  async function unlockApp(e) {
     e.preventDefault();
     const input = document.getElementById("loginPassword").value;
+    const errorEl = document.getElementById("loginError");
+    errorEl.textContent = "Inafungua hifadhi ya data...";
+    try { await storageReady; } catch (_) {}
     if (input === getAppPassword()) {
       sessionStorage.setItem(SESSION_KEY, "1");
       document.getElementById("loginGate").style.display = "none";
       document.getElementById("mainApp").style.display = "block";
-      document.getElementById("loginError").textContent = "";
+      errorEl.textContent = "";
       initApp();
       startAutoLockMonitor();
     } else {
-      document.getElementById("loginError").textContent = "Nenosiri si sahihi. Tafadhali jaribu tena.";
+      errorEl.textContent = "Nenosiri si sahihi. Tafadhali jaribu tena.";
     }
   }
 
@@ -1657,29 +1669,107 @@
     return (!isNaN(g) && g > 0) ? g : DEFAULT_GOAL;
   }
 
-  function loadDB() {
-    const keysToCheck = [STORAGE_KEY, "faustine_stationery_db_v1"];
-    for (const k of keysToCheck) {
-      const raw = localStorage.getItem(k);
-      if (raw) {
-        try {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object") {
-            db = {
-              ...db,
-              ...parsed,
-              settings: { ...db.settings, ...(parsed.settings || {}) }
-            };
-            if (!Array.isArray(db.transactions)) db.transactions = [];
-            if (!Array.isArray(db.debts)) db.debts = [];
-            if (!Array.isArray(db.closedReports)) db.closedReports = [];
-            if (!Array.isArray(db.shoppingList)) db.shoppingList = [];
-            if (!Array.isArray(db.reconciliations)) db.reconciliations = [];
-            ensureDeletedRecords();
-            break;
-          }
-        } catch (e) { console.error(e); }
+  // HIFADHI KUU: IndexedDB (ina nafasi kubwa zaidi kuliko LocalStorage).
+  // LocalStorage inatumika kwa kusoma/mhamisha data za matoleo ya zamani tu.
+  const IDB_NAME = "FaustineStationeryStorage";
+  const IDB_STORE = "businessData";
+  const IDB_RECORD_KEY = "mainDatabase";
+  let idbHandle = null;
+  let idbAvailable = false;
+  let dbWriteQueue = Promise.resolve();
+  let lastSavedSnapshot = null;
+
+  function openBusinessDB() {
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) return reject(new Error("IndexedDB haipatikani kwenye browser hii."));
+      const request = indexedDB.open(IDB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains(IDB_STORE)) {
+          database.createObjectStore(IDB_STORE, { keyPath: "key" });
+        }
+      };
+      request.onsuccess = () => {
+        idbHandle = request.result;
+        idbHandle.onversionchange = () => { idbHandle.close(); idbHandle = null; };
+        resolve(idbHandle);
+      };
+      request.onerror = () => reject(request.error || new Error("Imeshindwa kufungua IndexedDB."));
+      request.onblocked = () => reject(new Error("Hifadhi inasubiri kufungwa kwa tab nyingine ya mfumo."));
+    });
+  }
+
+  function idbGetMain() {
+    return new Promise((resolve, reject) => {
+      const tx = idbHandle.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get(IDB_RECORD_KEY);
+      req.onsuccess = () => resolve(req.result ? req.result.data : null);
+      req.onerror = () => reject(req.error || new Error("Imeshindwa kusoma IndexedDB."));
+      tx.onabort = () => reject(tx.error || new Error("Usomaji wa IndexedDB umefutika."));
+    });
+  }
+
+  function idbPutMain(data) {
+    return new Promise((resolve, reject) => {
+      const tx = idbHandle.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put({ key: IDB_RECORD_KEY, data });
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error || new Error("Imeshindwa kuhifadhi IndexedDB."));
+      tx.onabort = () => reject(tx.error || new Error("Hifadhi ya IndexedDB imekatika."));
+    });
+  }
+
+  function mergeLoadedDatabase(parsed) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
+    db = { ...db, ...parsed, settings: { ...db.settings, ...(parsed.settings || {}) } };
+    if (!Array.isArray(db.transactions)) db.transactions = [];
+    if (!Array.isArray(db.debts)) db.debts = [];
+    if (!Array.isArray(db.closedReports)) db.closedReports = [];
+    if (!Array.isArray(db.shoppingList)) db.shoppingList = [];
+    if (!Array.isArray(db.reconciliations)) db.reconciliations = [];
+    ensureDeletedRecords();
+    return true;
+  }
+
+  async function loadDB() {
+    try {
+      await openBusinessDB();
+      idbAvailable = true;
+      const stored = await idbGetMain();
+      if (stored && mergeLoadedDatabase(stored)) {
+        lastSavedSnapshot = JSON.parse(JSON.stringify(db));
+        return true;
       }
+
+      // Uhamishaji wa moja kwa moja wa data za zamani kutoka LocalStorage kwenda IndexedDB.
+      for (const key of [STORAGE_KEY, "faustine_stationery_db_v1"]) {
+        let raw = null;
+        try { raw = localStorage.getItem(key); } catch (e) { console.warn("LocalStorage haikusomeka:", e); }
+        if (!raw) continue;
+        try {
+          const legacy = JSON.parse(raw);
+          if (mergeLoadedDatabase(legacy)) {
+            await idbPutMain(db);
+            lastSavedSnapshot = JSON.parse(JSON.stringify(db));
+            try { localStorage.removeItem(key); } catch (_) {}
+            return true;
+          }
+        } catch (e) { console.error("Uhamishaji wa data za zamani umeshindwa:", e); }
+      }
+      lastSavedSnapshot = JSON.parse(JSON.stringify(db));
+      return true;
+    } catch (err) {
+      console.error("IndexedDB haipatikani:", err);
+      idbAvailable = false;
+      // Fallback kwa browser zisizounga mkono IndexedDB.
+      for (const key of [STORAGE_KEY, "faustine_stationery_db_v1"]) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw && mergeLoadedDatabase(JSON.parse(raw))) break;
+        } catch (e) { console.warn("Fallback LocalStorage imeshindwa:", e); }
+      }
+      lastSavedSnapshot = JSON.parse(JSON.stringify(db));
+      return false;
     }
   }
 
@@ -1718,21 +1808,32 @@
   // kurudisha rekodi zilizofutwa.
   let cloudPushQueue = Promise.resolve();
   function saveDB(skipSync = false) {
-    let previous = null;
-    try {
-      const oldRaw = localStorage.getItem(STORAGE_KEY);
-      if (oldRaw) previous = JSON.parse(oldRaw);
-    } catch (e) { console.warn("Local previous snapshot haikusomeka:", e); }
-    collectLocalDeletions(previous, db);
+    // Hifadhi snapshot ya mwisho iliyokubaliwa ili kutambua rekodi zilizofutwa.
+    collectLocalDeletions(lastSavedSnapshot, db);
     db.updatedAt = Math.max(Date.now(), Number(db.updatedAt || 0) + 1);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-    } catch (err) {
+    const snapshot = JSON.parse(JSON.stringify(db));
+
+    const persistSnapshot = async () => {
+      if (idbAvailable && idbHandle) {
+        await idbPutMain(snapshot);
+      } else {
+        // Fallback tu; LocalStorage ina kikomo kidogo cha ukubwa.
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      }
+      lastSavedSnapshot = snapshot;
+      return true;
+    };
+    // Queue huendelea kufanya kazi hata kama hifadhi moja ya awali imeshindwa.
+    dbWriteQueue = dbWriteQueue.then(persistSnapshot, persistSnapshot).catch(err => {
       console.error("Imeshindwa kuhifadhi data kwenye kifaa:", err);
-      showToast("⚠️ Nafasi ya kuhifadhi imejaa au imezuiwa. Tengeneza Backup na kagua hifadhi ya kifaa.");
+      showToast("⚠️ Hifadhi ya kifaa imeshindwa. Usifute data; pakua Backup na jaribu tena.");
       throw err;
+    });
+
+    if (!skipSync && db.settings.syncUrl) {
+      dbWriteQueue.then(() => pushToCloud()).catch(err => console.error("Cloud sync baada ya hifadhi imeshindwa:", err));
     }
-    if (!skipSync && db.settings.syncUrl) pushToCloud();
+    return dbWriteQueue;
   }
 
   // ====== MSAADA WA TAREHE & FEDHA ======
@@ -3049,8 +3150,12 @@ ${lowLine}`;
   function updateAiModeBadge() {
     const badge = document.getElementById("aiModeBadge");
     if (!badge) return;
-    const hasKey = Boolean(String(db.settings?.geminiApiKey || "").trim());
-    badge.textContent = hasKey ? "Mode: Gemini AI • Auto Model" : "Mode: API Key Inahitajika";
+    const providers = [
+      String(db.settings?.geminiApiKey || "").trim() && "Gemini",
+      String(db.settings?.openRouterApiKey || "").trim() && "OpenRouter",
+      String(db.settings?.groqApiKey || "").trim() && "Groq"
+    ].filter(Boolean);
+    badge.textContent = providers.length ? `Mode: Hybrid AI • ${providers.join(" → ")}` : "Mode: API Key Inahitajika";
   }
 
   function toggleAiDrawer() {
@@ -3415,8 +3520,6 @@ ${chartData.summaryText}`,
   }
 
   async function askGeminiIfConfigured(userQuestion, fullContextText) {
-    const key = String(db.settings?.geminiApiKey || "").trim();
-    if (!key) return { ok: false, reason: "Gemini API Key haijawekwa. Weka API Key kwenye Mipangilio ili kutumia uchambuzi wa AI wa kina." };
 
     const prompt = `
 WEWE NI EXECUTIVE BUSINESS INTELLIGENCE AI WA FAUSTINE STATIONERY SERVICES.
@@ -3466,112 +3569,130 @@ SWALI LA MTUMIAJI:
 ${String(userQuestion || "").trim()}
 `;
 
-    // Modeli ya kwanza ni ya sasa; ya pili ni fallback endapo modeli ya kwanza haipatikani.
-    const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
-    const wantsWeb = /\b(mtandaoni|internet|mtandao|habari za sasa|latest|current|leo|bei ya sasa|tafuta kwenye web)\b/i.test(String(userQuestion || ""));
-    let lastErr = "Gemini haikutoa jibu.";
+    // AI ROUTER: jaribu providers tofauti. Quota/429 ya provider mmoja
+    // haizuii kujaribu provider mwingine mwenye API key yake.
+    const settings = db.settings || {};
+    const providers = [];
+    const geminiKey = String(settings.geminiApiKey || "").trim();
+    const openRouterKey = String(settings.openRouterApiKey || "").trim();
+    const groqKey = String(settings.groqApiKey || "").trim();
 
-    for (const modelName of models) {
-      // Uchambuzi wa data ya ndani hauhitaji Search tool; tumia Search pale swali linapohitaji taarifa za sasa.
-      const searchModes = wantsWeb ? [true, false] : [false];
-      let modelUnavailable = false;
+    if (geminiKey) {
+      ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"].forEach(model =>
+        providers.push({ name: "Gemini", model, kind: "gemini", key: geminiKey })
+      );
+    }
+    if (openRouterKey) {
+      const model = String(settings.openRouterModel || "openai/gpt-4o-mini").trim();
+      providers.push({ name: "OpenRouter", model, kind: "openai", key: openRouterKey,
+        endpoint: "https://openrouter.ai/api/v1/chat/completions" });
+    }
+    if (groqKey) {
+      const model = String(settings.groqModel || "llama-3.3-70b-versatile").trim();
+      providers.push({ name: "Groq", model, kind: "openai", key: groqKey,
+        endpoint: "https://api.groq.com/openai/v1/chat/completions" });
+    }
+
+    if (!providers.length) {
+      return { ok: false, reason: "Hakuna AI API Key iliyowekwa. Weka angalau Gemini, OpenRouter au Groq API Key kwenye Mipangilio." };
+    }
+
+    const wantsWeb = /\b(mtandaoni|internet|mtandao|habari za sasa|latest|current|leo|bei ya sasa|tafuta kwenye web)\b/i.test(String(userQuestion || ""));
+    let lastErr = "Hakuna AI provider iliyofanikiwa.";
+    const failures = [];
+
+    for (const provider of providers) {
+      const searchModes = provider.kind === "gemini" && wantsWeb ? [true, false] : [false];
       for (const useSearch of searchModes) {
-        // Retry kwa hitilafu za muda mfupi pekee; usirudie 400/401/403/404.
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 60000);
-          try {
-            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 60000);
+        try {
+          let response, responseData, candidate = null, answerText = "";
+          if (provider.kind === "gemini") {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${provider.model}:generateContent`;
             const requestBody = {
               contents: [{ role: "user", parts: [{ text: prompt }] }],
-              generationConfig: {
-                temperature: 0.2,
-                topP: 0.85,
-                maxOutputTokens: 8192,
-                responseMimeType: "application/json"
-              }
+              generationConfig: { temperature: 0.2, topP: 0.85, maxOutputTokens: 8192, responseMimeType: "application/json" }
             };
             if (useSearch) requestBody.tools = [{ google_search: {} }];
-
-            const response = await fetch(endpoint, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-              cache: "no-store",
-              signal: controller.signal,
-              body: JSON.stringify(requestBody)
+            response = await fetch(endpoint, {
+              method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": provider.key },
+              cache: "no-store", signal: controller.signal, body: JSON.stringify(requestBody)
             });
-            const responseData = await response.json().catch(() => ({}));
-            clearTimeout(timer);
-
-            if (!response.ok) {
-              const message = responseData?.error?.message || `HTTP ${response.status}`;
-              lastErr = `${message} [${modelName}${useSearch ? ", Search" : ""}]`;
-              if (response.status === 404 || response.status === 400) {
-                modelUnavailable = true;
-                break;
-              }
-              if ([401, 403].includes(response.status)) {
-                return { ok: false, reason: `${message}. Hakiki API Key, ruhusa za Gemini API na mipangilio ya Google AI Studio.` };
-              }
-              if (![408, 429, 500, 502, 503, 504].includes(response.status)) break;
-              if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1200 * Math.pow(2, attempt)));
-              continue;
-            }
-
-            const candidate = responseData?.candidates?.[0];
-            const answerText = (candidate?.content?.parts || [])
-              .map(part => part.text || "").filter(Boolean).join("\n").trim();
-            const parsed = extractAiJson(answerText);
-            if (!parsed || (!Array.isArray(parsed.sections) && !parsed.conclusion)) {
-              lastErr = `AI imerudisha muundo usio sahihi (${modelName}).`;
-              break;
-            }
-
-            const citations = [];
-            const chunks = candidate?.groundingMetadata?.groundingChunks || [];
-            for (const chunk of chunks) {
-              const web = chunk?.web;
-              if (web?.uri && !citations.some(item => item.uri === web.uri)) {
-                citations.push({ title: web.title || web.uri, uri: web.uri });
-              }
-            }
-            parsed.sources = [...(Array.isArray(parsed.sources) ? parsed.sources : []), ...citations]
-              .filter((item, index, arr) => item?.uri && arr.findIndex(x => x.uri === item.uri) === index);
-
-            return {
-              ok: true,
-              payload: parsed,
-              modelUsed: responseData?.modelVersion || modelName,
-              searchUsed: Boolean(candidate?.groundingMetadata?.webSearchQueries?.length || citations.length)
-            };
-          } catch (error) {
-            clearTimeout(timer);
-            lastErr = error?.name === "AbortError"
-              ? `Ombi limezidi muda wa kusubiri (${modelName}).`
-              : `${error?.message || "Tatizo la mtandao"} (${modelName}).`;
-            if (attempt < 2 && error?.name !== "AbortError") {
-              await new Promise(resolve => setTimeout(resolve, 1200 * Math.pow(2, attempt)));
-              continue;
-            }
-            break;
+            responseData = await response.json().catch(() => ({}));
+            candidate = responseData?.candidates?.[0];
+            answerText = (candidate?.content?.parts || []).map(part => part.text || "").filter(Boolean).join("\n").trim();
+          } else {
+            response = await fetch(provider.endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": `Bearer ${provider.key}`,
+                ...(provider.name === "OpenRouter" ? { "HTTP-Referer": location.origin, "X-Title": "Faustine Stationery Services" } : {}) },
+              cache: "no-store", signal: controller.signal,
+              body: JSON.stringify({
+                model: provider.model,
+                messages: [
+                  { role: "system", content: "Wewe ni Executive Business Intelligence AI wa Faustine Stationery Services. Jibu kwa Kiswahili fasaha, tumia data iliyotolewa tu, usibuni takwimu. Rudisha JSON halali yenye sections, tables, charts, conclusion na sources." },
+                  { role: "user", content: prompt }
+                ],
+                temperature: 0.2, max_tokens: 8192,
+                response_format: { type: "json_object" }
+              })
+            });
+            responseData = await response.json().catch(() => ({}));
+            answerText = responseData?.choices?.[0]?.message?.content || "";
           }
+          clearTimeout(timer);
+
+          if (!response.ok) {
+            const message = responseData?.error?.message || responseData?.message || `HTTP ${response.status}`;
+            lastErr = `${provider.name}/${provider.model}: ${message}`;
+            failures.push(lastErr);
+            // 401/403 inaashiria key/ruhusa mbovu; jaribu provider inayofuata pia.
+            // 429 quota/rate-limit: ruka mara moja kwenda provider/model inayofuata.
+            continue;
+          }
+
+          const parsed = extractAiJson(answerText);
+          if (!parsed || (!Array.isArray(parsed.sections) && !parsed.conclusion)) {
+            lastErr = `${provider.name}/${provider.model}: jibu halikuwa JSON sahihi`;
+            failures.push(lastErr);
+            continue;
+          }
+
+          const citations = [];
+          const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+          for (const chunk of chunks) {
+            const web = chunk?.web;
+            if (web?.uri && !citations.some(item => item.uri === web.uri)) citations.push({ title: web.title || web.uri, uri: web.uri });
+          }
+          parsed.sources = [...(Array.isArray(parsed.sources) ? parsed.sources : []), ...citations]
+            .filter((item, index, arr) => item?.uri && arr.findIndex(x => x.uri === item.uri) === index);
+
+          return {
+            ok: true, payload: parsed,
+            modelUsed: `${provider.name} / ${responseData?.modelVersion || provider.model}`,
+            searchUsed: Boolean(candidate?.groundingMetadata?.webSearchQueries?.length || citations.length)
+          };
+        } catch (error) {
+          clearTimeout(timer);
+          lastErr = error?.name === "AbortError"
+            ? `${provider.name}/${provider.model}: muda wa kusubiri umeisha`
+            : `${provider.name}/${provider.model}: ${error?.message || "hitilafu ya mtandao"}`;
+          failures.push(lastErr);
         }
-        if (modelUnavailable) break;
       }
     }
-    return { ok: false, reason: `${lastErr}. Mfumo umejaribu modeli mbadala na marudio ya hitilafu za muda mfupi.` };
+    return { ok: false, reason: `${lastErr}. Mfumo umejaribu providers zote zilizowekewa API Key. ${failures.slice(0,5).join(" | ")}` };
   }
 
   async function processAiQuestion(questionText) {
     const question = String(questionText || "").trim();
     if (!question) return;
 
-    const key = String(db.settings?.geminiApiKey || "").trim();
-    if (!key) {
-      appendAiMessage(
-        "Uchambuzi wa kina wa AI haujawezeshwa kwa sasa kwa sababu Gemini API Key haijawekwa. Weka API Key kwenye Mipangilio → Logo ya Biashara, Mawasiliano & Hybrid AI Key. Bila API Key sitatoa hitimisho la kubuni au kujifanya nimefanya reasoning ya AI.",
-        "bot"
-      );
+    const hasAnyAiKey = ["geminiApiKey", "openRouterApiKey", "groqApiKey"]
+      .some(k => String(db.settings?.[k] || "").trim());
+    if (!hasAnyAiKey) {
+      appendAiMessage("Hakuna AI API Key iliyowekwa. Weka angalau Gemini, OpenRouter au Groq API Key kwenye Mipangilio ya Hybrid AI.", "bot");
       return;
     }
 
@@ -4494,6 +4615,8 @@ ${String(userQuestion || "").trim()}
   function applyCloudDataToSystem(cloudObj) {
     const keepLocalUrl = db.settings.syncUrl;
     const keepLocalKey = db.settings.geminiApiKey;
+    const keepOpenRouterKey = db.settings.openRouterApiKey || "";
+    const keepGroqKey = db.settings.groqApiKey || "";
 
     const rawTxs = extractTransactionsDeep(cloudObj, []);
     const cloudSettings = cloudObj.settings || {};
@@ -4516,7 +4639,11 @@ ${String(userQuestion || "").trim()}
         akiba: cloudPercentages.akiba ?? cloudSettings.akiba ?? db.settings.akiba,
         salio: cloudPercentages.salio ?? cloudSettings.salio ?? db.settings.salio,
         syncUrl: cloudSettings.syncUrl || keepLocalUrl || "",
-        geminiApiKey: cloudSettings.geminiApiKey || keepLocalKey || "",
+        geminiApiKey: keepLocalKey || "",
+        openRouterApiKey: keepOpenRouterKey,
+        groqApiKey: keepGroqKey,
+        openRouterModel: cloudSettings.openRouterModel || db.settings.openRouterModel || "openai/gpt-4o-mini",
+        groqModel: cloudSettings.groqModel || db.settings.groqModel || "llama-3.3-70b-versatile",
         appPassword: db.settings.appPassword || "",
         customLogo: hasCloudLogo ? (cloudSettings.customLogo || "") : (db.settings.customLogo || "")
       },
@@ -4524,7 +4651,7 @@ ${String(userQuestion || "").trim()}
     };
 
     ensureDeletedRecords();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    saveDB(true).catch(err => console.error("Cloud data zimepakuliwa lakini hifadhi ya kifaa imeshindwa:", err));
 
     const urlInp = document.getElementById("setSyncUrl");
     if (urlInp) urlInp.value = db.settings.syncUrl || "";
@@ -4538,6 +4665,13 @@ ${String(userQuestion || "").trim()}
     if (aInp) aInp.value = db.settings.akiba;
     const sInp = document.getElementById("setSalio");
     if (sInp) sInp.value = db.settings.salio;
+    const geminiInp = document.getElementById("setGeminiKey");
+    if (geminiInp) geminiInp.value = db.settings.geminiApiKey || "";
+    const orInp = document.getElementById("setOpenRouterKey");
+    if (orInp) orInp.value = db.settings.openRouterApiKey || "";
+    const groqInp = document.getElementById("setGroqKey");
+    if (groqInp) groqInp.value = db.settings.groqApiKey || "";
+    updateAiModeBadge();
 
     renderBrandLogos();
     renderAll();
@@ -4567,7 +4701,7 @@ ${String(userQuestion || "").trim()}
         ensureDeletedRecords();
         const safePayload = JSON.parse(JSON.stringify({
           ...db,
-          settings: { ...db.settings, geminiApiKey: "", appPassword: "" }
+          settings: { ...db.settings, geminiApiKey: "", openRouterApiKey: "", groqApiKey: "", appPassword: "" }
         }));
         await fetch(endpoint, {
           method: "POST",
@@ -4654,14 +4788,18 @@ ${String(userQuestion || "").trim()}
 
   // ====== MIPANGILIO & BACKUP ======
   function saveGeminiKey() {
-    const key = document.getElementById("setGeminiKey").value.trim();
-    db.settings.geminiApiKey = key;
+    db.settings.geminiApiKey = document.getElementById("setGeminiKey").value.trim();
+    db.settings.openRouterApiKey = document.getElementById("setOpenRouterKey").value.trim();
+    db.settings.openRouterModel = document.getElementById("setOpenRouterModel").value.trim() || "openai/gpt-4o-mini";
+    db.settings.groqApiKey = document.getElementById("setGroqKey").value.trim();
+    db.settings.groqModel = document.getElementById("setGroqModel").value.trim() || "llama-3.3-70b-versatile";
     saveDB(true);
     updateAiModeBadge();
-    document.getElementById("geminiKeyStatus").textContent = key
-      ? "✅ Gemini API Key imehifadhiwa (Hybrid Mode iko tayari)."
-      : "ℹ️ Gemini API Key haijawekwa (Mfumo unatumia Local Engine).";
-    showToast("🤖 Mipangilio ya AI imehifadhiwa!");
+    const count = ["geminiApiKey","openRouterApiKey","groqApiKey"].filter(k => String(db.settings[k] || "").trim()).length;
+    document.getElementById("geminiKeyStatus").textContent = count
+      ? `✅ Mipangilio imehifadhiwa. ${count} AI provider(s) zimewezeshwa.`
+      : "ℹ️ Hakuna AI provider iliyowezeshwa.";
+    showToast("🤖 Mipangilio yote ya Hybrid AI imehifadhiwa!");
   }
 
   function savePercentages() {
@@ -4926,7 +5064,6 @@ ${String(userQuestion || "").trim()}
   }
 
   function initApp() {
-    loadDB();
     renderBrandLogos();
     const today = getTodayStr();
     document.getElementById("todayBadge").textContent = formatDayAndDate(new Date(), today);
@@ -4941,6 +5078,10 @@ ${String(userQuestion || "").trim()}
     if (document.getElementById("setBizLocation")) document.getElementById("setBizLocation").value = db.settings.bizLocation || "Ubungo Msewe, Dar es Salaam";
     if (document.getElementById("setBizPhone")) document.getElementById("setBizPhone").value = db.settings.bizPhone || "0612147790";
     document.getElementById("setGeminiKey").value = db.settings.geminiApiKey || "";
+    document.getElementById("setOpenRouterKey").value = db.settings.openRouterApiKey || "";
+    document.getElementById("setOpenRouterModel").value = db.settings.openRouterModel || "openai/gpt-4o-mini";
+    document.getElementById("setGroqKey").value = db.settings.groqApiKey || "";
+    document.getElementById("setGroqModel").value = db.settings.groqModel || "llama-3.3-70b-versatile";
     updateAutoLockStatus();
     renderMaintenanceSummary();
     document.getElementById("geminiKeyStatus").textContent = db.settings.geminiApiKey
@@ -4960,15 +5101,20 @@ ${String(userQuestion || "").trim()}
     }
   }
 
-  loadDB();
+  const storageReady = loadDB();
   renderBrandLogos();
 
-  if (sessionStorage.getItem(SESSION_KEY) === "1") {
-    document.getElementById("loginGate").style.display = "none";
-    document.getElementById("mainApp").style.display = "block";
-    initApp();
-    startAutoLockMonitor();
-  }
+  storageReady.then(() => {
+    if (sessionStorage.getItem(SESSION_KEY) === "1") {
+      document.getElementById("loginGate").style.display = "none";
+      document.getElementById("mainApp").style.display = "block";
+      initApp();
+      startAutoLockMonitor();
+    }
+  }).catch(err => {
+    console.error("Mfumo umeshindwa kuanzisha hifadhi:", err);
+    showToast("⚠️ Hifadhi haijafunguka. Tafadhali pakua Backup kama unayo na jaribu browser nyingine.");
+  });
 </script>
 </body>
 </html>

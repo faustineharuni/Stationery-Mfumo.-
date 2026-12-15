@@ -4956,7 +4956,7 @@ ${question}
     return null;
   }
 
-  function applyCloudDataToSystem(cloudObj) {
+  async function applyCloudDataToSystem(cloudObj) {
     const keepLocalUrl = db.settings.syncUrl;
     const keepLocalKey = db.settings.geminiApiKey;
 
@@ -4994,7 +4994,7 @@ ${question}
     const cloudSnapshot = JSON.parse(JSON.stringify(db));
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudSnapshot)); }
     catch (storageErr) { console.warn("Cloud data imepokelewa; LocalStorage imejaa, IndexedDB inatumika.", storageErr); }
-    writeIndexedSnapshot(cloudSnapshot).catch(err => console.error("IndexedDB cloud snapshot failed:", err));
+    await writeIndexedSnapshot(cloudSnapshot);
 
     const urlInp = document.getElementById("setSyncUrl");
     if (urlInp) urlInp.value = db.settings.syncUrl || "";
@@ -5016,107 +5016,171 @@ ${question}
     }
   }
 
+  // ====== CLOUD SYNC: SERIALIZED + VERIFIED ======
+  let syncInFlight = null;
+  let syncAgainRequested = false;
+  let lastSuccessfulSyncAt = 0;
+
+  function syncStatusMessage(message) {
+    const el = document.getElementById("syncStatusMsg");
+    if (el) el.textContent = message;
+  }
+
+  async function fetchWithSyncTimeout(url, options = {}, timeoutMs = 25000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function pushToCloud() {
-    if (!db.settings.syncUrl) return;
-    // Tengeneza snapshot wakati ombi linawekwa kwenye foleni; maombi ya zamani
-    // hayawezi kufika baada ya mapya na kurudisha data iliyofutwa.
+    if (!db.settings.syncUrl) throw new Error("Cloud URL haijawekwa.");
+
+    // Foleni inahifadhi mpangilio wa writes. Snapshot inachukuliwa NDANI ya
+    // task, si kabla ya kusubiri foleni, ili task itume data za karibuni.
     const endpoint = db.settings.syncUrl;
-    const safePayload = JSON.parse(JSON.stringify({
-      ...db,
-      settings: { ...db.settings, geminiApiKey: "", appPassword: "" }
-    }));
     const task = async () => {
       updateSyncIndicator("busy", "Inatuma...");
-      try {
-        // Hakikisha snapshot imekamilika kuandikwa IndexedDB kabla ya kutuma cloud.
-        await idbWriteQueue;
-        // Apps Script POST hutumia no-cors; response yake haiwezi kusomwa.
-        // Kwa hiyo tunathibitisha kwa GET kabla ya kuonyesha kuwa sync imekamilika.
-        await fetch(endpoint, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "save", payload: safePayload })
-        });
-        const sep = endpoint.includes("?") ? "&" : "?";
-        const verifyRes = await fetch(endpoint + sep + "action=load&verify=" + Date.now(), { method: "GET", cache: "no-store" });
-        if (!verifyRes.ok) throw new Error("Cloud verification request failed: " + verifyRes.status);
-        const verifyRaw = await verifyRes.json();
-        const verifyData = extractCloudPayload(verifyRaw);
-        const sentVersion = Number(safePayload.updatedAt || 0);
-        const cloudVersion = Number(verifyData && verifyData.updatedAt || 0);
-        if (!verifyData || cloudVersion < sentVersion) {
-          updateSyncIndicator("err", "Haijathibitishwa");
-          const msgEl = document.getElementById("syncStatusMsg");
-          if (msgEl) msgEl.textContent = "Ombi limetumwa, lakini mfumo haujathibitisha kuwa data mpya zimehifadhiwa kwenye Cloud. Jaribu tena au kagua Apps Script.";
-          return;
-        }
-        updateSyncIndicator("ok", "Synced");
-        const msgEl = document.getElementById("syncStatusMsg");
-        if (msgEl) msgEl.textContent = "Cloud imethibitisha kuhifadhi data za toleo " + cloudVersion + " saa " + new Date().toLocaleTimeString();
-      } catch (err) {
-        console.error("Cloud save failed:", err);
-        updateSyncIndicator("err", "Sync Error");
-        const msgEl = document.getElementById("syncStatusMsg");
-        if (msgEl) msgEl.textContent = "Imeshindwa kutuma data. Data bado zimehifadhiwa kwenye kifaa; jaribu Sawazisha Sasa.";
+      await idbWriteQueue;
+
+      const safePayload = JSON.parse(JSON.stringify({
+        ...db,
+        settings: { ...db.settings, geminiApiKey: "", appPassword: "" }
+      }));
+      const sentVersion = Number(safePayload.updatedAt || 0);
+
+      // Apps Script Web App mara nyingi huhitaji no-cors kwa POST kutoka browser.
+      await fetchWithSyncTimeout(endpoint, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "save", payload: safePayload })
+      }, 30000);
+
+      // GET ya pili ndiyo uthibitisho unaosomeka wa data iliyofika Cloud.
+      const sep = endpoint.includes("?") ? "&" : "?";
+      let verifyRes = await fetchWithSyncTimeout(
+        endpoint + sep + "action=load&verify=" + Date.now(),
+        { method: "GET", cache: "no-store" },
+        25000
+      );
+      if (!verifyRes.ok) throw new Error("Cloud verification failed: " + verifyRes.status);
+
+      let verifyRaw = await verifyRes.json();
+      let verifyData = extractCloudPayload(verifyRaw);
+      let cloudVersion = Number(verifyData && verifyData.updatedAt || 0);
+
+      // POST ya Apps Script inaweza kukamilika baada ya GET ya kwanza kuanza.
+      // Rudia uthibitisho mara chache kwa muda mfupi kabla ya kutangaza hitilafu.
+      for (let attempt = 0; (!verifyData || cloudVersion <= sentVersion) && attempt < 3; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 900 * (attempt + 1)));
+        verifyRes = await fetchWithSyncTimeout(
+          endpoint + sep + "action=load&verify=" + Date.now(),
+          { method: "GET", cache: "no-store" },
+          25000
+        );
+        if (!verifyRes.ok) throw new Error("Cloud verification failed: " + verifyRes.status);
+        verifyRaw = await verifyRes.json();
+        verifyData = extractCloudPayload(verifyRaw);
+        cloudVersion = Number(verifyData && verifyData.updatedAt || 0);
       }
+
+      if (!verifyData || cloudVersion <= sentVersion) {
+        throw new Error("Cloud haijathibitisha toleo jipya la data.");
+      }
+
+      lastSuccessfulSyncAt = Date.now();
+      updateSyncIndicator("ok", "Synced");
+      syncStatusMessage("Cloud imethibitisha toleo " + cloudVersion + " saa " + new Date().toLocaleTimeString());
+      return true;
     };
+
     cloudPushQueue = cloudPushQueue.then(task, task);
     return cloudPushQueue;
   }
 
-  async function syncNow(manual = false) {
+  async function runSingleSync(manual = false) {
     if (!db.settings.syncUrl) {
       updateSyncIndicator("", "Local Only");
       if (manual) showToast("ℹ️ Weka Google Apps Script URL kwanza kwenye Mipangilio & Sync.");
-      return;
+      return false;
     }
+
     updateSyncIndicator("busy", "Inasawazisha...");
+    const endpoint = db.settings.syncUrl;
+    const localVersionAtRequest = Number(db.updatedAt || 0);
+
     try {
-      const sep = db.settings.syncUrl.includes("?") ? "&" : "?";
-      const res = await fetch(db.settings.syncUrl + sep + "action=load&t=" + Date.now(), {
-        method: "GET",
-        cache: "no-store"
-      });
+      const sep = endpoint.includes("?") ? "&" : "?";
+      const res = await fetchWithSyncTimeout(
+        endpoint + sep + "action=load&t=" + Date.now(),
+        { method: "GET", cache: "no-store" },
+        25000
+      );
       if (!res.ok) throw new Error("Cloud load failed: " + res.status);
+
       const rawJson = await res.json();
       if (rawJson && rawJson.ok === false) throw new Error(rawJson.error || "Cloud load failed.");
       const cloudData = extractCloudPayload(rawJson);
 
-      if (cloudData) {
-        const cloudTxs = extractTransactionsDeep(cloudData, []);
-        const hasAnyCloudData =
-          cloudTxs.length > 0 ||
-          (Array.isArray(cloudData.transactions) && cloudData.transactions.length > 0) ||
-          (Array.isArray(cloudData.debts) && cloudData.debts.length > 0) ||
-          (Array.isArray(cloudData.shoppingList) && cloudData.shoppingList.length > 0) ||
-          (Array.isArray(cloudData.reconciliations) && cloudData.reconciliations.length > 0) ||
-          (Array.isArray(cloudData.closedReports) && cloudData.closedReports.length > 0) ||
-          Boolean(cloudData.settings && cloudData.settings.customLogo);
+      // Kama mtumiaji amebadilisha data wakati GET inaendelea, usiandike
+      // snapshot ya Cloud juu ya mabadiliko hayo. Tuma snapshot ya sasa badala yake.
+      const localChangedDuringRead = Number(db.updatedAt || 0) !== localVersionAtRequest;
 
-        const localVersion = Number(db.updatedAt || 0);
+      if (cloudData && !localChangedDuringRead) {
         const cloudVersion = Number(cloudData.updatedAt || 0);
-        // Cloud inashinda tu ikiwa ina toleo jipya zaidi. Ikiwa local ni sawa
-        // au mpya zaidi, tunatuma local ili kufuta nakala ya zamani iliyobaki cloud.
-        const cloudIsNewer = cloudVersion > localVersion ||
-          (cloudVersion === 0 && localVersion === 0 && hasAnyCloudData);
+        const localVersion = Number(db.updatedAt || 0);
 
-        if (cloudIsNewer) {
-          applyCloudDataToSystem(cloudData);
-          updateSyncIndicator("ok", "Synced");
-          const msgEl = document.getElementById("syncStatusMsg");
-          if (msgEl) msgEl.textContent = "Toleo jipya la data limepakuliwa kutoka wingu: " + new Date().toLocaleTimeString();
-          if (manual) showToast(`☁️ Data (${db.transactions.length} miamala) zimesawazishwa!`);
-          return;
+        if (cloudVersion > localVersion) {
+          await applyCloudDataToSystem(cloudData);
+          lastSuccessfulSyncAt = Date.now();
+          updateSyncIndicator("ok", "Imepakuliwa");
+          syncStatusMessage("Data mpya zimepakuliwa kutoka Cloud saa " + new Date().toLocaleTimeString());
+          if (manual) showToast("☁️ Data mpya zimepokelewa kutoka Cloud.");
+          return true;
         }
       }
 
       await pushToCloud();
-      updateSyncIndicator("ok", "Synced");
-      if (manual) showToast("☁️ Data za mfumo zimetumwa na kusawazishwa!");
-    } catch (e) {
-      updateSyncIndicator("err", "Offline / Error");
-      if (manual) showToast("⚠️ Imeshindwa kupakua/kuingiza data. Angalia URL au mtandao.");
+      if (manual) showToast("☁️ Usawazishaji umethibitishwa.");
+      return true;
+    } catch (err) {
+      console.error("Synchronization failed:", err);
+      updateSyncIndicator("err", "Sync Error");
+      syncStatusMessage("Usawazishaji haujakamilika: " + (err && err.message ? err.message : "Hitilafu ya mtandao") + ". Data za kifaa hazijafutwa.");
+      if (manual) showToast("⚠️ Usawazishaji haujakamilika. Data za kifaa zimeachwa salama.");
+      return false;
+    }
+  }
+
+  async function syncNow(manual = false) {
+    // Zuia GET/POST nyingi kuanza kwa wakati mmoja kwenye kifaa hiki.
+    if (syncInFlight) {
+      if (manual) {
+        syncAgainRequested = true;
+        syncStatusMessage("Ombi la ziada limewekwa kwenye foleni; usawazishaji unaoendelea utakamilika kwanza.");
+      }
+      return syncInFlight;
+    }
+
+    syncInFlight = (async () => {
+      let result = false;
+      let isManual = manual;
+      do {
+        syncAgainRequested = false;
+        result = await runSingleSync(isManual);
+        isManual = false;
+      } while (syncAgainRequested);
+      return result;
+    })();
+
+    try {
+      return await syncInFlight;
+    } finally {
+      syncInFlight = null;
     }
   }
 

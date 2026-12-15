@@ -1937,7 +1937,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#60a5fa!import
       console.error("IndexedDB save failed:", err);
       showToast("⚠️ Hifadhi ya kifaa imeshindwa. Pakua Backup mara moja.");
     });
-    if (!skipSync && db.settings.syncUrl) pushToCloud();
+    if (!skipSync && db.settings.syncUrl) {
+      pushToCloud().catch(err => {
+        console.warn("Automatic cloud save failed:", err);
+        updateSyncIndicator("err", "Sync Error");
+        syncStatusMessage("Hifadhi ya Cloud haijakamilika: " + (err && err.message ? err.message : "Hitilafu ya mtandao") + ". Data za kifaa zimehifadhiwa.");
+      });
+    }
   }
 
   // ====== MSAADA WA TAREHE & FEDHA ======
@@ -5026,11 +5032,20 @@ ${question}
     if (el) el.textContent = message;
   }
 
-  async function fetchWithSyncTimeout(url, options = {}, timeoutMs = 25000) {
+  async function fetchWithSyncTimeout(url, options = {}, timeoutMs = 90000) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
     try {
       return await fetch(url, { ...options, signal: controller.signal });
+    } catch (err) {
+      if (timedOut || (err && err.name === "AbortError")) {
+        throw new Error("Ombi la Cloud limechukua muda mrefu kuliko dakika 1.5. Hakikisha mtandao upo na Web App imedeployiwa; data za kifaa zimeachwa salama.");
+      }
+      throw err;
     } finally {
       clearTimeout(timer);
     }
@@ -5058,14 +5073,14 @@ ${question}
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ action: "save", payload: safePayload })
-      }, 30000);
+      }, 90000);
 
       // GET ya pili ndiyo uthibitisho unaosomeka wa data iliyofika Cloud.
       const sep = endpoint.includes("?") ? "&" : "?";
       let verifyRes = await fetchWithSyncTimeout(
         endpoint + sep + "action=load&verify=" + Date.now(),
         { method: "GET", cache: "no-store" },
-        25000
+        90000
       );
       if (!verifyRes.ok) throw new Error("Cloud verification failed: " + verifyRes.status);
 
@@ -5080,7 +5095,7 @@ ${question}
         verifyRes = await fetchWithSyncTimeout(
           endpoint + sep + "action=load&verify=" + Date.now(),
           { method: "GET", cache: "no-store" },
-          25000
+          90000
         );
         if (!verifyRes.ok) throw new Error("Cloud verification failed: " + verifyRes.status);
         verifyRaw = await verifyRes.json();
@@ -5118,7 +5133,7 @@ ${question}
       const res = await fetchWithSyncTimeout(
         endpoint + sep + "action=load&t=" + Date.now(),
         { method: "GET", cache: "no-store" },
-        25000
+        90000
       );
       if (!res.ok) throw new Error("Cloud load failed: " + res.status);
 

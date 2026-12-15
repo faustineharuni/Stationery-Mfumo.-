@@ -5028,6 +5028,8 @@ ${question}
     const task = async () => {
       updateSyncIndicator("busy", "Inatuma...");
       try {
+        // Hakikisha snapshot imekamilika kuandikwa IndexedDB kabla ya kutuma cloud.
+        await idbWriteQueue;
         // Apps Script POST hutumia no-cors; response yake haiwezi kusomwa.
         // Kwa hiyo tunathibitisha kwa GET kabla ya kuonyesha kuwa sync imekamilika.
         await fetch(endpoint, {
@@ -5076,7 +5078,9 @@ ${question}
         method: "GET",
         cache: "no-store"
       });
+      if (!res.ok) throw new Error("Cloud load failed: " + res.status);
       const rawJson = await res.json();
+      if (rawJson && rawJson.ok === false) throw new Error(rawJson.error || "Cloud load failed.");
       const cloudData = extractCloudPayload(rawJson);
 
       if (cloudData) {
@@ -5470,6 +5474,17 @@ ${question}
 
     if (db.settings.syncUrl) {
       syncNow(false);
+      // Retry queued changes when connectivity returns and periodically while open.
+      if (!window.__faustineSyncHooksInstalled) {
+        window.__faustineSyncHooksInstalled = true;
+        window.addEventListener("online", () => syncNow(false));
+        window.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && navigator.onLine) syncNow(false);
+        });
+        window.setInterval(() => {
+          if (navigator.onLine && db.settings.syncUrl) syncNow(false);
+        }, 60000);
+      }
     } else {
       updateSyncIndicator("", "Local Only");
     }

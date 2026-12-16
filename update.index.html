@@ -97,8 +97,6 @@
   .sync-dot.busy { background: #f59e0b; }
   .sync-dot.err { background: #ef4444; }
 
-  .language-toggle{min-width:34px;height:29px;padding:0 7px;border:1px solid rgba(255,255,255,.42);border-radius:8px;background:rgba(255,255,255,.13);color:#fff;font-size:.68rem;font-weight:900;letter-spacing:.3px;cursor:pointer;line-height:1}
-  .language-toggle:hover{background:rgba(255,255,255,.25)}
   .lock-btn {
     background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca;
     padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
@@ -581,7 +579,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#60a5fa!import
           <span class="sync-dot" id="syncDot"></span>
           <span id="syncText">Local Only</span>
         </div>
-        <button type="button" id="languageToggle" class="language-toggle" onclick="toggleSystemLanguage()" title="Badili lugha / Change language">EN</button>
         <button class="lock-btn" onclick="lockApp()">🔒 Funga Mfumo</button>
       </div>
     </div>
@@ -1615,24 +1612,41 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#60a5fa!import
     }
   }
 
+  let loginInProgress = false;
   function unlockApp(e) {
     e.preventDefault();
-    const input = document.getElementById("loginPassword").value;
-    if (input === getAppPassword()) {
-      sessionStorage.setItem(SESSION_KEY, "1");
-      document.getElementById("loginGate").style.display = "none";
-      document.getElementById("mainApp").style.display = "block";
-      document.getElementById("loginError").textContent = "Inafungua mfumo na kuandaa taarifa...";
-      initApp().then(() => {
-        document.getElementById("loginError").textContent = "";
-        startAutoLockMonitor();
-      }).catch(err => {
-        console.error("App initialization failed:", err);
-        document.getElementById("loginError").textContent = "Imeshindwa kufungua data. Tafadhali refresh ukurasa ujaribu tena.";
-      });
-    } else {
-      document.getElementById("loginError").textContent = "Nenosiri si sahihi. Tafadhali jaribu tena.";
+    if (loginInProgress) return;
+    const inputEl = document.getElementById("loginPassword");
+    const errorEl = document.getElementById("loginError");
+    const submitBtn = document.querySelector("#loginGate .login-btn");
+    if (inputEl.value !== getAppPassword()) {
+      errorEl.textContent = "Nenosiri si sahihi. Tafadhali jaribu tena.";
+      inputEl.focus();
+      return;
     }
+
+    loginInProgress = true;
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Inafungua..."; }
+    errorEl.textContent = "Inafungua mfumo na kuandaa taarifa. Tafadhali subiri...";
+
+    // Iache browser ichore ujumbe wa kusubiri kabla ya kazi ya kuandaa dashboard.
+    setTimeout(async () => {
+      try {
+        await initApp();
+        sessionStorage.setItem(SESSION_KEY, "1");
+        document.getElementById("mainApp").style.display = "block";
+        document.getElementById("loginGate").style.display = "none";
+        errorEl.textContent = "";
+        startAutoLockMonitor();
+      } catch (err) {
+        console.error("App initialization failed:", err);
+        sessionStorage.removeItem(SESSION_KEY);
+        errorEl.textContent = "Imeshindwa kuandaa mfumo. Data haijafutwa. Jaribu tena; ukiona ujumbe wa kosa, tuma picha yake.";
+      } finally {
+        loginInProgress = false;
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Fungua Mfumo"; }
+      }
+    }, 40);
   }
 
   function stopAutoLockMonitor() {
@@ -1959,7 +1973,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#60a5fa!import
   // Hifadhi mabadiliko ya ndani kwanza. Timestamp inaongezeka kila mara ili
   // ufutaji usipotee endapo simu itarefresh kabla ya cloud kumaliza kusawazisha.
   function saveDB(skipSync = false) {
-    ensureRecordIds(db);
+    // Usifanye ID migration ya database nzima wakati wa kila save.
+    // IDs za rekodi zilizopo hushughulikiwa wakati wa Sync ya mtumiaji.
     db.updatedAt = Math.max(Date.now(), Number(db.updatedAt || 0) + 1);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -5282,11 +5297,7 @@ ${question}
     finally { syncInFlight = null; }
   }
 
-  // Re-try automatically when a device reconnects or the app becomes visible.
-  window.addEventListener("online", () => { if (db.settings.syncUrl) syncNow(false); });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && db.settings.syncUrl && Date.now() - lastSuccessfulSyncAt > 15000) syncNow(false);
-  });
+  // Sync haianzishwi na online/visibility events; huanza kwa kitendo cha mtumiaji tu.
 
   // ====== MIPANGILIO & BACKUP ======
   function saveGeminiKey() {
@@ -5575,8 +5586,8 @@ ${question}
   }
 
   async function initApp() {
-    loadDB();
-    await ensureRecordIdsAsync(db);
+    // DB tayari imesomwa mara moja kabla ya login; usi-parse LocalStorage nzima tena.
+    // Fungua UI bila ID migration au Cloud Sync ya kujianzisha.
     renderBrandLogos();
     const today = getTodayStr();
     document.getElementById("todayBadge").textContent = formatDayAndDate(new Date(), today);
@@ -5602,91 +5613,43 @@ ${question}
     updateIncomeLivePreview();
     updateAiModeBadge();
     checkAutoMonthClose();
-    renderAll();
+    // Chora sehemu ya kwanza tu. Historia, ripoti, stock na charts huchorwa
+    // mtumiaji anapofungua tab husika, badala ya kuzuia kuingia kwa data nyingi.
+    renderDashboard();
     renderDebts();
+    setTimeout(() => {
+      try { renderExecutiveIntelligence(); }
+      catch (err) { console.warn("Executive summary deferred:", err); }
+    }, 0);
 
-    if (db.settings.syncUrl) {
-      syncNow(false);
-    } else {
-      updateSyncIndicator("", "Local Only");
-    }
+    // Hakuna Cloud Sync ya kujianzisha wakati app inafunguka.
+    // Mtumiaji ndiye anayeanzisha Sync kwa kubonyeza Sawazisha Sasa.
+    if (db.settings.syncUrl) updateSyncIndicator("", "Ready to Sync");
+    else updateSyncIndicator("", "Local Only");
   }
 
   loadDB();
   renderBrandLogos();
 
   if (sessionStorage.getItem(SESSION_KEY) === "1") {
-    document.getElementById("loginGate").style.display = "none";
-    document.getElementById("mainApp").style.display = "block";
-    initApp();
-    startAutoLockMonitor();
+    // Session iliyopo: anzisha app, kisha onyesha ukurasa baada ya maandalizi kufanikiwa.
+    document.getElementById("loginError").textContent = "Inaendelea kufungua mfumo...";
+    setTimeout(async () => {
+      try {
+        await initApp();
+        document.getElementById("loginGate").style.display = "none";
+        document.getElementById("mainApp").style.display = "block";
+        startAutoLockMonitor();
+      } catch (err) {
+        console.error("Session restore failed:", err);
+        sessionStorage.removeItem(SESSION_KEY);
+        document.getElementById("loginGate").style.display = "flex";
+        document.getElementById("mainApp").style.display = "none";
+        document.getElementById("loginError").textContent = "Mfumo haukuweza kuandaa data. Ingia tena.";
+      }
+    }, 40);
   }
 </script>
-<script>
-// Lugha ni mpangilio wa kifaa hiki; haiathiri taarifa za biashara wala vifaa vingine.
-(function(){
-  const KEY='faustine_ui_language_v1';
-  const translations={
-    'Mfumo wa Mapato, Mifuko 3, Manunuzi, Cash-Up, Executive AI & STATIONERY SERVICE . NET':'Income, 3 Funds, Purchases, Cash-Up, Executive AI & STATIONERY SERVICE . NET',
-    '🔒 Funga Mfumo':'🔒 Lock System','📊 Dashibodi & Ingiza':'📊 Dashboard & Entry','🛍️ Mauzo & Stock':'🛍️ Sales & Stock',
-    '📦 Orodha ya Bidhaa':'📦 Product List','＋ Sajili Bidhaa':'＋ Add Product','＋ Sajili Bidhaa Mpya':'＋ Add New Product',
-    '🛒 Rekodi Mauzo':'🛒 Sales Records','📦 Low Stock & Restock':'📦 Low Stock & Restock',
-    'Fungua Rekodi':'Open Records','Sajili Bidhaa':'Add Product','Bidhaa':'Product','Bidhaa Mpya':'New Product',
-    'Jina la Bidhaa':'Product Name','Bei ya Kununua':'Purchase Price','Bei ya Kuuza':'Selling Price',
-    'Idadi ya Stock':'Stock Quantity','Kiasi':'Amount','Tarehe':'Date','Mteja':'Customer','Maelezo':'Description',
-    'Hifadhi':'Save','Futa':'Delete','Hariri':'Edit','Ghairi':'Cancel','Funga':'Close','Tafuta':'Search',
-    'Chagua':'Select','Ongeza':'Add','Ondoa':'Remove','Jumla':'Total','Faida':'Profit','Hasara':'Loss',
-    'Mapato':'Income','Matumizi':'Expenses','Madeni':'Debts','Manunuzi':'Purchases','Stock':'Inventory',
-    'Dashibodi':'Dashboard','Mipangilio':'Settings','Ripoti':'Reports','Historia':'History',
-    'Hifadhi Mabadiliko':'Save Changes','Sawazisha Sasa':'Sync Now','Hali ya Mtandao':'Connection Status',
-    'Weka Nenosiri lako ili kufungua mfumo wa hesabu na uchambuzi wa biashara.':'Enter your password to open the business accounting and analytics system.',
-    'Weka Nenosiri...':'Enter Password...','Onyesha':'Show','Fungua Mfumo':'Open System',
-    'Umesahau nenosiri?':'Forgot password?','RESET PASSWORD / Umesahau nenosiri?':'RESET PASSWORD / Forgot password?',
-    'Orodha pana yenye stock, gharama, bei ya kuuza na faida inayotarajiwa.':'Full list showing stock, cost, selling price and expected profit.',
-    'Jaza taarifa za bidhaa. Stock ya mwanzo inaweza kuwa sifuri.':'Enter product details. Opening stock can be zero.',
-    'Rekodi Mauzo':'Sales Records','Historia ya Bidhaa':'Product History','Sajili Mauzo':'Record Sale',
-    'Bei ya kununua':'Purchase price','Bei ya kuuza':'Selling price','Kiasi cha stock':'Stock quantity',
-    'Kiwango cha chini cha stock':'Minimum stock level','Ongeza kwenye Mtaji':'Add to Capital',
-    'Local Only':'Local Only','Badili lugha / Change language':'Change language'
-  };
-  let lang=localStorage.getItem(KEY)==='en'?'en':'sw';
-  const originals=new WeakMap();
-  function translateNode(node){
-    if(node.nodeType!==Node.TEXT_NODE||!node.nodeValue||!node.nodeValue.trim())return;
-    if(!originals.has(node))originals.set(node,node.nodeValue);
-    const original=originals.get(node);
-    if(lang==='sw'){node.nodeValue=original;return;}
-    let value=original;
-    Object.keys(translations).sort((a,b)=>b.length-a.length).forEach(k=>{value=value.split(k).join(translations[k]);});
-    node.nodeValue=value;
-  }
-  function translateTree(root){
-    if(root.nodeType===Node.TEXT_NODE){translateNode(root);return;}
-    if(root.nodeType!==Node.ELEMENT_NODE&&root!==document)return;
-    if(root.matches&&root.matches('input,textarea')){
-      const ph=root.getAttribute('placeholder');if(ph&&translations[ph])root.setAttribute('placeholder',lang==='en'?translations[ph]:ph);
-    }
-    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-    let n;while((n=walker.nextNode()))translateNode(n);
-  }
-  window.toggleSystemLanguage=function(){
-    lang=lang==='sw'?'en':'sw';localStorage.setItem(KEY,lang);
-    document.documentElement.lang=lang;
-    const btn=document.getElementById('languageToggle');if(btn)btn.textContent=lang==='sw'?'EN':'SW';
-    translateTree(document.body);
-  };
-  function start(){
-    document.documentElement.lang=lang;
-    const btn=document.getElementById('languageToggle');if(btn)btn.textContent=lang==='sw'?'EN':'SW';
-    translateTree(document.body);
-    const observer=new MutationObserver(records=>records.forEach(record=>{
-      record.addedNodes.forEach(node=>translateTree(node));
-      if(record.type==='characterData')translateNode(record.target);
-    }));
-    observer.observe(document.body,{subtree:true,childList:true,characterData:true});
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
-})();
-</script>
+
 </body>
 </html>

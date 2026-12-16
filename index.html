@@ -1622,9 +1622,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#60a5fa!import
       sessionStorage.setItem(SESSION_KEY, "1");
       document.getElementById("loginGate").style.display = "none";
       document.getElementById("mainApp").style.display = "block";
-      document.getElementById("loginError").textContent = "";
-      initApp();
-      startAutoLockMonitor();
+      document.getElementById("loginError").textContent = "Inafungua mfumo na kuandaa taarifa...";
+      initApp().then(() => {
+        document.getElementById("loginError").textContent = "";
+        startAutoLockMonitor();
+      }).catch(err => {
+        console.error("App initialization failed:", err);
+        document.getElementById("loginError").textContent = "Imeshindwa kufungua data. Tafadhali refresh ukurasa ujaribu tena.";
+      });
     } else {
       document.getElementById("loginError").textContent = "Nenosiri si sahihi. Tafadhali jaribu tena.";
     }
@@ -1871,6 +1876,54 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#60a5fa!import
     return changed;
   }
 
+  // Uhamishaji wa IDs hufanyika baada ya mtumiaji kuingia, kwa mafungu,
+  // ili data nyingi zisigandishe ukurasa wa nenosiri.
+  let recordIdsReady = false;
+  let recordIdsMigrationPromise = null;
+  function ensureRecordIdsAsync(source = db, chunkSize = 300) {
+    if (recordIdsReady) return Promise.resolve(false);
+    if (recordIdsMigrationPromise) return recordIdsMigrationPromise;
+    recordIdsMigrationPromise = new Promise(resolve => {
+      const keys = ["transactions", "debts", "closedReports", "shoppingList", "reconciliations", "products", "productSales", "stockMovements", "maintenanceLogs", "aiChangeHistory"];
+      const seen = new Set();
+      const rows = [];
+      let changed = false;
+      keys.forEach(key => {
+        if (!Array.isArray(source[key])) { source[key] = []; changed = true; }
+        source[key].forEach(record => { if (record && typeof record === "object" && !Array.isArray(record)) rows.push({key, record}); });
+      });
+      let index = 0;
+      const step = () => {
+        const end = Math.min(index + chunkSize, rows.length);
+        for (; index < end; index++) {
+          const {key, record} = rows[index];
+          let id = record.id == null ? "" : String(record.id).trim();
+          if (!id || seen.has(id)) {
+            id = createStableRecordId(key);
+            while (seen.has(id)) id = createStableRecordId(key);
+            record.id = id;
+            changed = true;
+          }
+          seen.add(id);
+        }
+        if (index < rows.length) {
+          setTimeout(step, 0);
+        } else {
+          recordIdsReady = true;
+          recordIdsMigrationPromise = null;
+          // Usihifadhi snapshot kubwa ndani ya mzunguko wa kuingia; toa UI kwanza.
+          if (changed) setTimeout(() => {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(source)); }
+            catch (e) { console.warn("ID migration could not be persisted yet:", e); }
+          }, 250);
+          resolve(changed);
+        }
+      };
+      step();
+    });
+    return recordIdsMigrationPromise;
+  }
+
   function loadDB() {
     const keysToCheck = [STORAGE_KEY, "faustine_stationery_db_v1"];
     for (const k of keysToCheck) {
@@ -1896,9 +1949,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#60a5fa!import
             if (!Array.isArray(db.aiChangeHistory)) db.aiChangeHistory = [];
             if (!db.deletedIds || typeof db.deletedIds !== "object") db.deletedIds = {};
             if (!db.deletedRecords || typeof db.deletedRecords !== "object") db.deletedRecords = {};
-            if (ensureRecordIds(db)) {
-              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) { console.warn("ID migration could not be persisted yet:", e); }
-            }
             break;
           }
         } catch (e) { console.error(e); }
@@ -5524,8 +5574,9 @@ ${question}
     if (document.getElementById("takwimu").classList.contains("active")) renderCharts();
   }
 
-  function initApp() {
+  async function initApp() {
     loadDB();
+    await ensureRecordIdsAsync(db);
     renderBrandLogos();
     const today = getTodayStr();
     document.getElementById("todayBadge").textContent = formatDayAndDate(new Date(), today);
